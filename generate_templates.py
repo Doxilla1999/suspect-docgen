@@ -335,8 +335,8 @@ for (label, path), tcell in zip(photo_order, cells_flat):
     run = para.add_run()
     run.add_picture(path, width=CmSize(7.6), height=CmSize(9.2))
 add_p(doc, "")
-add_p(doc, "{suspect_title}{suspect_name_with_nick} อายุ {suspect_age} ปี เลขบัตรประจำตัวประชาชน {suspect_id_number} "
-          "อยู่บ้านเลขที่ {suspect_address} ข้อหา \"{charge}\"", align=WD_ALIGN_PARAGRAPH.JUSTIFY)
+add_p(doc, "{suspect_display_name_nick} อายุ {suspect_age} ปี {suspect_id_clause_card} "
+          "{suspect_address_clause}ข้อหา \"{charge}\"", align=WD_ALIGN_PARAGRAPH.JUSTIFY)
 add_p(doc, "")
 p3 = doc.add_paragraph(); p3.alignment = WD_ALIGN_PARAGRAPH.CENTER
 r = p3.add_run("( ............................................ )"); set_font(r)

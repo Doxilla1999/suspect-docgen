@@ -175,6 +175,8 @@
   .poster-edit-canvas { width: 100%; display: block; border-radius: 6px; touch-action: none; cursor: crosshair; }
   .poster-thumbs .pt button { position: absolute; top: 1px; right: 1px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0,0,0,.7); color: #fff; font-size: 14px; line-height: 1; cursor: pointer; padding: 0; }
   .poster-settings { margin: 8px 0 0; font-size: 15px; }
+  .foreign-box { margin-bottom: 12px; }
+  #foreignFields { margin-top: 10px; }
   .poster-bg-prompt { margin-top: 10px; padding: 10px 12px; border: 1px solid #B68D40; border-radius: 8px; background: #1E1A10; font-size: 14.5px; color: #E8D9B5; display: flex; flex-direction: column; gap: 6px; }
   .poster-bg-prompt .btn { margin-top: 0; }
   .poster-logo-row { display: flex; gap: 10px; margin: 8px 0 4px; }
@@ -352,13 +354,28 @@
             มีชื่อเล่น: "นายสมชายหรือแดง ใจดี เลขบัตรประชาชน 1234567890123 อายุ 30 ปี ที่อยู่ บ้านเลขที่ 99 ม.5 ต.นายายอาม อ.นายายอาม จ.จันทบุรี"<br>
             ชื่อเล่นอยู่หลังนามสกุล + เลขบัตรเว้นวรรค + ที่อยู่ไม่มีคำว่าบ้านเลขที่: "นายสมชาย ใจดี หรือแดง อายุ 30 ปี เลขบัตรประจำตัวประชาชน 1 2345 67890 12 3 ที่อยู่ 99 ม.5 ต.นายายอาม อ.นายายอาม จ.จันทบุรี"<br>
             ไม่มีชื่อเล่น: "นางสาวสมหญิง มีสุข เลขบัตรประชาชน 1234567890123 อายุ 22 ปี ที่อยู่ บ้านเลขที่ 12 ม.3 ต.สนามไชย อ.นายายอาม จ.จันทบุรี"<br>
-            มีเบอร์โทร/อาชีพ/วันเกิด: "นายสมศักดิ์ พากเพียร เลขบัตรประชาชน 1234567890123 อายุ 40 ปี เบอร์โทร 08x-xxx-xxxx อาชีพ รับจ้าง วันเกิด 16 มิ.ย. 2529 ที่อยู่ บ้านเลขที่ 5 ม.1 ต.วังโตนด อ.นายายอาม จ.จันทบุรี"
+            มีเบอร์โทร/อาชีพ/วันเกิด: "นายสมศักดิ์ พากเพียร เลขบัตรประชาชน 1234567890123 อายุ 40 ปี เบอร์โทร 08x-xxx-xxxx อาชีพ รับจ้าง วันเกิด 16 มิ.ย. 2529 ที่อยู่ บ้านเลขที่ 5 ม.1 ต.วังโตนด อ.นายายอาม จ.จันทบุรี"<br>
+            ต่างด้าวไม่มีเอกสาร: "Mr.John Example (นายจอห์น ตัวอย่าง) อายุ 30 ปี สัญชาติกัมพูชา"
           </div>
         </details>
       </div>
 
       <details class="panel" data-module="docgen" open>
         <summary>ข้อมูลผู้ต้องหา</summary>
+        <div class="foreign-box">
+          <label class="f"><span>ประเภทผู้ต้องหา</span>
+            <select id="personType"><option value="thai">มีเลขบัตรประชาชน 13 หลัก</option><option value="foreign">ต่างด้าว (ไม่มีเลข 13 หลัก)</option></select>
+          </label>
+          <div id="foreignFields" style="display:none">
+            <div class="grid2">
+              <label class="f"><span>ชื่อภาษาอังกฤษ (พร้อม Mr./Mrs./Miss)</span><input id="nameEn" placeholder="เช่น Mr.John Example" autocomplete="off"></label>
+              <label class="f"><span>เอกสารประจำตัว</span>
+                <select id="foreignDoc"><option value="none">ไม่มีเอกสาร</option><option value="passport">หนังสือเดินทาง</option><option value="alien">บัตรคนซึ่งไม่มีสัญชาติไทย</option><option value="other">เอกสารอื่นที่ราชการออกให้</option></select>
+              </label>
+            </div>
+            <p class="note" style="margin-top:6px">กรอกเท่าที่รู้ ช่องที่ไม่รู้เว้นว่างไว้ ระบบจะไม่ใส่ข้อมูลไทยแทนให้ — ชื่อในเอกสารจะออกเป็น "Mr.John Example (นายจอห์น ตัวอย่าง)" และถ้าไม่มีเอกสารจะพิมพ์ "ไม่มีเอกสารประจำตัว" แทนเลขบัตร</p>
+          </div>
+        </div>
         <div class="grid3">
           <label class="f"><span>คำนำหน้า</span>
             <select id="title"><option>นาย</option><option>นาง</option><option>นางสาว</option></select>
@@ -371,21 +388,22 @@
           <label class="f"><span>วันเกิด (พ.ศ.)</span>
             <div class="date3"><input id="dobDate_day" type="number" min="1" max="31" placeholder="วัน"><select id="dobDate_month"></select><input id="dobDate_year" type="number" placeholder="พ.ศ."></div>
           </label>
-          <label class="f"><span>สัญชาติ</span><input id="nationality" value="ไทย"></label>
+          <label class="f"><span>สัญชาติ</span><input id="nationality" value="ไทย" list="nationalityList"></label>
           <label class="f"><span>เชื้อชาติ</span><input id="ethnicity" value="ไทย"></label>
           <label class="f"><span>ศาสนา</span>
-            <select id="religion"><option>พุทธ</option><option>อิสลาม</option><option>คริสต์</option><option>อื่นๆ</option></select>
+            <select id="religion"><option>พุทธ</option><option>อิสลาม</option><option>คริสต์</option><option>อื่นๆ</option><option value="">— ไม่ทราบ —</option></select>
           </label>
-          <label class="f"><span>เลขบัตรประชาชน</span><input id="idNumber" placeholder="x-xxxx-xxxxx-xx-x"></label>
+          <label class="f" id="idNumberWrap"><span id="idNumberLabel">เลขบัตรประชาชน</span><input id="idNumber" placeholder="x-xxxx-xxxxx-xx-x"></label>
           <label class="f"><span>เบอร์โทรศัพท์</span><input id="phone" placeholder="08x-xxx-xxxx"></label>
           <label class="f"><span>อาชีพ</span><input id="occupation" list="occupationList" placeholder="เลือกหรือพิมพ์เอง"></label>
           <label class="f"><span>รายได้โดยประมาณ</span><input id="income" list="incomeList" placeholder="เลือกหรือพิมพ์เอง"></label>
           <label class="f"><span>การศึกษา</span><input id="education" list="educationList" placeholder="เลือกหรือพิมพ์เอง"></label>
-          <label class="f"><span>บัตรประชาชนออกที่ อำเภอ</span><input id="idIssueAmphoe"></label>
-          <label class="f"><span>บัตรประชาชนออกที่ จังหวัด</span>
+          <label class="f" id="idIssueAmphoeWrap"><span>บัตรประชาชนออกที่ อำเภอ</span><input id="idIssueAmphoe"></label>
+          <label class="f" id="idIssueProvinceWrap"><span>บัตรประชาชนออกที่ จังหวัด</span>
             <select id="idIssueProvince"></select>
           </label>
         </div>
+        <datalist id="nationalityList"><option value="ไทย"></option><option value="กัมพูชา"></option><option value="เมียนมา"></option><option value="ลาว"></option><option value="เวียดนาม"></option><option value="จีน"></option></datalist>
         <datalist id="occupationList"><option value="รับจ้าง"></option><option value="ค้าขาย"></option><option value="ทำสวน"></option><option value="ว่างงาน"></option></datalist>
         <datalist id="incomeList"><option value="400 บาทต่อวัน"></option></datalist>
         <datalist id="educationList"><option value="ป.6"></option><option value="ม.3"></option><option value="ม.6"></option><option value="ป.ตรี"></option><option value="ป.โท"></option></datalist>
@@ -696,7 +714,8 @@
         <button type="button" class="modal-close" data-close-modal>&times;</button>
         <h2>รายละเอียดคดี ปยส.115</h2>
         <p class="modal-person-tag"></p>
-        <label class="f"><span>ประเภทเอกสารแสดงตน (ผู้ต้องหา)</span>
+        <p class="note" id="idDocForeignNote" style="display:none;margin-top:0"></p>
+        <label class="f" id="idDocTypeWrap"><span>ประเภทเอกสารแสดงตน (ผู้ต้องหา)</span>
           <select id="idDocType"><option value="card">บัตรประชาชน</option><option value="alien">บัตรคนซึ่งไม่มีสัญชาติไทย</option><option value="passport">หนังสือเดินทาง</option><option value="other">เอกสารอื่นที่ราชการออกให้</option></select>
         </label>
         <label class="f" id="idOtherWrap" style="display:none"><span>ระบุเอกสารอื่น</span><input id="idOtherDetail"></label>
@@ -1456,7 +1475,7 @@ document.getElementById('syncSeizedFromEvidenceBtn').addEventListener('click', (
 function renderModalPersonTag(overlayEl) {
   const tag = overlayEl.querySelector('.modal-person-tag');
   if (!tag) return;
-  const name = `${v('firstName')} ${v('lastName')}`.trim();
+  const name = personKeyName();
   if (personMode !== 'batch') {
     tag.textContent = 'สำหรับ: ' + (name || 'ยังไม่กรอกชื่อ (กรอกชื่อก่อนเพื่อกันสับสน)');
     return;
@@ -1629,11 +1648,43 @@ function thaiIdDigits(raw) {
 function stationShortName() {
   return v('stationName').replace(/^สถานีตำรวจภูธร\s*/, 'สภ.').replace(/^สถานีตำรวจนครบาล\s*/, 'สน.');
 }
+// ---- ผู้ต้องหาต่างด้าวที่ไม่มีเลข 13 หลัก ----
+// ทุกฟังก์ชันรับ get(id) อ่านจากฟอร์มปัจจุบัน (v) หรือจาก snapshot ของคนในคิว; เคสเก่าที่ไม่มีช่อง personType ถือเป็นคนมีเลขบัตรตามเดิม
+const FOREIGN_DOC_LABEL = { passport: 'หนังสือเดินทางเลขที่', alien: 'บัตรคนซึ่งไม่มีสัญชาติไทยเลขที่', other: 'เอกสารประจำตัวเลขที่' };
+const NO_ID_TEXT = 'ไม่มีเอกสารประจำตัว';  // ข้อความที่พิมพ์แทนเลขบัตรในทุกเอกสาร แก้ที่นี่ที่เดียว
+const EN_TITLE_RE = /^(?:Mrs?|Ms|Miss)\b\.?\s*/i;
+function isForeign(get = v) { return get('personType') === 'foreign'; }
+// ต่างด้าวที่เลือก "ไม่มีเอกสาร" = ไม่มีเลข แม้จะมีเลขค้างอยู่ในช่องที่ซ่อนไว้
+function suspectIdNumber(get = v) { return isForeign(get) && !FOREIGN_DOC_LABEL[get('foreignDoc')] ? '' : get('idNumber'); }
+// ชื่อสำหรับหัวเคส/คิว: ชื่อไทย ถ้าไม่มีใช้ชื่ออังกฤษ
+function personKeyName(get = v) { return `${get('firstName')} ${get('lastName')}`.trim() || (isForeign(get) ? get('nameEn') : ''); }
+function personFileName() { return (v('firstName') + v('lastName')) || personKeyName().replace(/[\\/:*?"<>|]/g, '') || 'case'; }
+// ชื่อในเนื้อเอกสาร: "นายสมชาย ใจดี" / ต่างด้าว "Mr.John Example (นายจอห์น ตัวอย่าง)"
+function suspectDisplayName(get = v, withNick = true) {
+  const nick = withNick && get('nickname') ? 'หรือ' + get('nickname') : '';
+  const thai = `${get('title')}${get('firstName')}${nick} ${get('lastName')}`.trim();
+  if (!isForeign(get) || !get('nameEn')) return thai;
+  return get('firstName') || get('lastName') ? `${get('nameEn')} (${thai})` : get('nameEn') + nick;
+}
+// ชื่อ/นามสกุลแยกช่องในประวัติ 4 ด้าน: ต่างด้าวใส่ภาษาอังกฤษกำกับ "จอห์น (John)"
+function splitNameWithEn(get = v) {
+  const th = [get('firstName'), get('lastName')];
+  if (!isForeign(get) || !get('nameEn')) return th;
+  const words = get('nameEn').replace(EN_TITLE_RE, '').trim().split(/\s+/);
+  return [words[0] || '', words.slice(1).join(' ')].map((en, i) => th[i] && en ? `${th[i]} (${en})` : (th[i] || en));
+}
 function buildTagMap() {
   const title = v('title'), firstName = v('firstName'), lastName = v('lastName');
-  const fullName = `${firstName} ${lastName}`.trim();
+  const foreign = isForeign(), foreignDoc = v('foreignDoc');
+  const idNumber = suspectIdNumber();
+  const noId = foreign && !FOREIGN_DOC_LABEL[foreignDoc];
+  const [splitFirst, splitLast] = splitNameWithEn();
+  // ชื่อใต้ช่องลงลายมือชื่อ (ไม่มีคำนำหน้า) — ต่างด้าวที่ไม่มีชื่อไทยใช้ชื่ออังกฤษ
+  const signName = foreign && !`${firstName}${lastName}` ? v('nameEn').replace(EN_TITLE_RE, '') : '';
+  const fullName = signName || `${firstName} ${lastName}`.trim();
   const nickname = v('nickname');
-  const nameWithNick = `${firstName}${nickname ? 'หรือ' + nickname : ''} ${lastName}`.trim();
+  const nameWithNick = signName || `${firstName}${nickname ? 'หรือ' + nickname : ''} ${lastName}`.trim();
+  const idDoc = foreign ? foreignDoc : v('idDocType');
   const issueParts = thaiDateParts('issueDate');
   const addrParts = [];
   if (v('addrHouseNo')) addrParts.push(`บ้านเลขที่ ${v('addrHouseNo')}`);
@@ -1649,6 +1700,14 @@ function buildTagMap() {
     doc_date: thaiDate('issueDate'), hospital_name: v('hospitalName'), drug_type: v('drugType'),
     test_date: thaiDate('testDate'), test_count: String(getSuspectListEntries().length), suspect_full_name: fullName,
     suspect_name_with_nick: nameWithNick,
+    suspect_display_name: suspectDisplayName(v, false), suspect_display_name_nick: suspectDisplayName(),
+    suspect_display_name_joined: suspectDisplayName().replace(/^(?=[A-Za-z])/, ' '),  // ต่อท้ายคำไทย "นำตัว" — ชื่ออังกฤษต้องเว้นวรรค
+    // ทั้งวลี (ป้าย + ค่า): ต่างด้าวไม่มีเอกสารไม่พิมพ์คำว่าเลขบัตรประชาชน และไม่พิมพ์ "ที่อยู่" ลอย ๆ ถ้าไม่รู้ที่อยู่
+    suspect_id_clause_court: noId ? NO_ID_TEXT : `${foreign ? FOREIGN_DOC_LABEL[foreignDoc] : 'หมายเลขประจำตัวประชาชน'} ${idNumber}`,
+    suspect_id_clause_card: (foreign && v('nationality') ? `สัญชาติ${v('nationality')} ` : '') +
+      (noId ? NO_ID_TEXT : `${foreign ? FOREIGN_DOC_LABEL[foreignDoc] : 'เลขบัตรประจำตัวประชาชน'} ${idNumber}`),
+    suspect_address_court_clause: foreign && !composeAddressCourt() ? '' : `ที่อยู่ ${composeAddressCourt()} `,
+    suspect_address_clause: composedAddress ? `อยู่${composedAddress} ` : '',
     sample_send_date: thaiShortDateNumeral('issueDate'), sample_send_time: thaiTimeNowNumeral(),
     // ถ้าไม่ได้ตั้งผู้ลงนามไว้ในหน้าตั้งค่า ให้ใช้เจ้าหน้าที่ที่เลือกไว้ตอนล็อกอินแทน
     signer_rank: v('signerRank') || v('officer1Rank'),
@@ -1674,13 +1733,15 @@ function buildTagMap() {
     cb_card_ppst: cbv(v('officer1CardType') === 'ppst'), cb_card_gov: cbv(v('officer1CardType') === 'gov'),
     card_no_ppst: v('officer1CardType') === 'ppst' ? v('cardNoPpst') : '',
     card_no_gov: v('officer1CardType') === 'gov' ? v('cardNoGov') : '',
-    cb_id_card: cbv(v('idDocType') === 'card'), cb_id_alien: cbv(v('idDocType') === 'alien'),
-    cb_id_passport: cbv(v('idDocType') === 'passport'), cb_id_other: cbv(v('idDocType') === 'other'),
-    id_other_detail: v('idOtherDetail'), id_issue_amphoe: v('idIssueAmphoe'), id_issue_province: v('idIssueProvince'),
+    // ต่างด้าวใช้เอกสารที่เลือกในข้อมูลผู้ต้องหา (ไม่มีเอกสาร = ไม่ติ๊กช่องไหนเลย)
+    cb_id_card: cbv(idDoc === 'card'), cb_id_alien: cbv(idDoc === 'alien'),
+    cb_id_passport: cbv(idDoc === 'passport'), cb_id_other: cbv(idDoc === 'other'),
+    id_other_detail: foreign && idDoc !== 'other' ? '' : v('idOtherDetail'),
+    id_issue_amphoe: foreign ? '' : v('idIssueAmphoe'), id_issue_province: foreign ? '' : v('idIssueProvince'),
     suspect_nickname: v('nickname'), known_by: v('knownBy'),
     addr_house_no: v('addrHouseNo'), addr_moo: v('addrMoo'), addr_road: v('addrRoad'),
     addr_tambon: v('addrTambon'), addr_amphoe: v('addrAmphoe'), addr_province: v('addrProvince'),
-    suspect_title: title, suspect_age: v('age'), suspect_id_number: v('idNumber'), suspect_address: composedAddress,
+    suspect_title: title, suspect_age: v('age'), suspect_id_number: noId ? NO_ID_TEXT : idNumber, suspect_address: composedAddress,
     suspect_phone: v('phone'),
     cb_test_pos: cbv(v('testResult') === 'pos'), cb_test_neg: cbv(v('testResult') === 'neg'),
     cb_search_none: cbv(v('searchFound') === 'none'), cb_search_found: cbv(v('searchFound') === 'found'),
@@ -1701,14 +1762,14 @@ function buildTagMap() {
     // ม.80 (ฟอร์มจริง): IMEI 2 ตัวเป็น "(1) …, (2) …" ตัวเดียวใส่เลขเลย / จำนวนซิมนับจากช่องที่กรอกถ้าไม่ได้ระบุ
     phone_imei_list: v('phoneImei1') && v('phoneImei2') ? `(1) ${v('phoneImei1')}, (2) ${v('phoneImei2')}` : (v('phoneImei1') || v('phoneImei2')),
     sim_count: v('simCount') || String([v('sim1Number'), v('sim2Number')].filter(Boolean).length || ''),
-    suspect_id_digits: thaiIdDigits(v('idNumber')),
+    suspect_id_digits: noId ? '-' : thaiIdDigits(idNumber),
     // ไม่มีซิมที่ 2 → เว้นที่ว่าง (ไม่ใช่จุดไข่ปลา) กว้างเท่าเบอร์ในบรรทัด (๑) ให้เขียนมือได้ และคำว่า "เครือข่าย" ตรงกับบรรทัดบน
     sim2_number: v('sim2Number') || ' '.repeat(26), sim2_network: v('sim2Network'),
     officer2_rank: v('officer2Rank'),
     officer2_name: v('officer2Name'), officer2_position: v('officer2Position'), officer3_rank: v('officer3Rank'),
     officer3_name: v('officer3Name'), officer3_position: v('officer3Position'),
     warrant_reference: v('warrantNo') ? `หมายจับ${v('courtName')} ที่ ${v('warrantNo')} ลงวันที่ ${thaiDate('warrantDate')}` : '-',
-    suspect_first_name: firstName, suspect_last_name: lastName, suspect_alias: v('alias'),
+    suspect_first_name: splitFirst, suspect_last_name: splitLast, suspect_alias: v('alias'),
     suspect_ethnicity: v('ethnicity'), suspect_religion: v('religion'), suspect_dob: thaiDate('dobDate'),
     compiler_name: v('compilerName'), suspect_education: v('education'), suspect_parents: v('parents'),
     suspect_spouse: v('spouse'), suspect_spouse_address: v('spouseAddress'), suspect_friends: v('friends'),
@@ -1758,11 +1819,17 @@ function urineEntryFromSnapshot(s) {
   const g = id => String(s[id] == null ? '' : s[id]).trim();
   const d = g('dobDate_day'), m = g('dobDate_month'), y = g('dobDate_year');
   return {
-    name: `${g('title')}${g('firstName')}${g('nickname') ? 'หรือ' + g('nickname') : ''} ${g('lastName')}`.trim(),
-    id: g('idNumber'), age: g('age'),
+    name: suspectDisplayName(g),
+    id: suspectIdNumber(g), age: g('age'),
+    foreign: isForeign(g), nat: isForeign(g) ? g('nationality') : '', idLabel: FOREIGN_DOC_LABEL[g('foreignDoc')] || '',
     dob: d ? `${d} ${m !== '' ? THAI_MONTHS[parseInt(m, 10)] : ''} พ.ศ. ${y}` : '',
     address: composeAddressShort(g)
   };
+}
+// วลีสัญชาติ/เลขประจำตัวของ 1 คน: คนไทยมีเฉพาะเลขบัตร (ว่าง = ไม่มีวลี) ต่างด้าวมีสัญชาติ + เลขเอกสารหรือ "ไม่มีเอกสารประจำตัว"
+function entryIdText(e) {
+  if (!e.foreign) return e.id ? `เลขบัตรประจำตัวประชาชน ${e.id}` : '';
+  return (e.nat ? `สัญชาติ${e.nat} ` : '') + (e.id ? `${e.idLabel || FOREIGN_DOC_LABEL.other} ${e.id}` : NO_ID_TEXT);
 }
 function getUrineQueuePersons() {
   return docQueue
@@ -1781,7 +1848,7 @@ function renderUrineQueuePreview() {
     on: (q.snapshot.selectedDocs || []).includes('urine_referral')
   }));
   // คนที่กำลังกรอกใหม่ (ยังไม่อยู่ในคิว) แสดงด้วย ผูกกับช่องติ๊กด้านซ้าย — ตอนสร้างจริงจะถูกบันทึกลงคิวก่อน
-  const curName = `${v('firstName')} ${v('lastName')}`.trim();
+  const curName = personKeyName();
   if (editingQueueIndex === null && curName) {
     rows.push({ idx: 'pending', suspect: urineEntryFromSnapshot(collectFormSnapshot()), on: document.querySelector('.doc-select[value="urine_referral"]').checked });
   }
@@ -1789,7 +1856,7 @@ function renderUrineQueuePreview() {
   const box = document.getElementById('urineQueuePreviewList');
   box.innerHTML = rows.length
     ? `<p class="note" style="margin-top:0">ติ๊กเฉพาะคนที่ต้องส่งตรวจ — จะออกหนังสือ 1 ฉบับ จำนวน <b>${selected}</b> ราย จากทั้งหมด ${rows.length} คน</p>` +
-      rows.map(r => `<label class="urine-pick${r.on ? ' on' : ''}"><input type="checkbox" data-upick="${r.idx}"${r.on ? ' checked' : ''}><span>${escapeXml(r.suspect.name)}${r.suspect.id ? ' เลขบัตร ' + escapeXml(r.suspect.id) : ''}${r.suspect.age ? ' อายุ ' + escapeXml(r.suspect.age) + ' ปี' : ''}${r.idx === 'pending' ? ' <span class="note">(กำลังกรอก ยังไม่เข้าคิว)</span>' : ''}</span></label>`).join('')
+      rows.map(r => `<label class="urine-pick${r.on ? ' on' : ''}"><input type="checkbox" data-upick="${r.idx}"${r.on ? ' checked' : ''}><span>${escapeXml(r.suspect.name)}${entryIdText(r.suspect) ? ' ' + escapeXml(entryIdText(r.suspect).replace('เลขบัตรประจำตัวประชาชน', 'เลขบัตร')) : ''}${r.suspect.age ? ' อายุ ' + escapeXml(r.suspect.age) + ' ปี' : ''}${r.idx === 'pending' ? ' <span class="note">(กำลังกรอก ยังไม่เข้าคิว)</span>' : ''}</span></label>`).join('')
     : '<p class="note" style="margin-top:0;color:#E2685D">คิวยังว่าง — วางข้อความหลายคน หรือกรอกชื่อแล้วกด "เพิ่ม/อัปเดตในคิว" ก่อน</p>';
   box.querySelectorAll('[data-upick]').forEach(c => c.addEventListener('change', () => {
     if (c.dataset.upick === 'pending') {
@@ -1905,7 +1972,7 @@ async function onGenerateAll() {
   }
   msg.textContent = 'กำลังสร้างเอกสาร...';
   const tags = buildTagMap();
-  const suspectName = (v('firstName') + v('lastName')) || 'case';
+  const suspectName = personFileName();
   let done = 0, failed = [];
   for (const key of set) {
     try {
@@ -1992,7 +2059,7 @@ function renderQueuePersonSelect() {
 const PHOTO_INPUT_IDS = ['photoFront', 'photoBack', 'photoLeft', 'photoRight'];
 // เก็บข้อมูลในฟอร์มตอนนี้ลงคิว: ถ้ากำลังแก้คนเดิมให้ทับที่เดิม ถ้าเป็นคนใหม่ที่พิมพ์ชื่อแล้วให้เพิ่มต่อท้าย (คืนข้อความสถานะ)
 function autoSaveCurrentPersonToQueue() {
-  const name = `${v('firstName')} ${v('lastName')}`.trim();
+  const name = personKeyName();
   if (!name) return '';
   const { set } = computeChecklist();
   const files = PHOTO_INPUT_IDS.map(id => document.getElementById(id).files[0]);
@@ -2060,7 +2127,7 @@ document.getElementById('addToQueueBtn').addEventListener('click', () => {
   const msg = document.getElementById('queueMsg');
   const { set } = computeChecklist();
   if (set.size === 0) { msg.textContent = 'ติ๊กเอกสารที่ต้องการก่อนเพิ่มเข้าคิว'; return; }
-  const name = `${v('firstName')} ${v('lastName')}`.trim();
+  const name = personKeyName();
   if (!name) { msg.textContent = 'กรอกชื่อ-นามสกุลก่อนเพิ่มเข้าคิว'; return; }
   let photos = null;
   if (set.has('profile_and_photos')) {
@@ -2118,7 +2185,7 @@ document.getElementById('genQueueBtn').addEventListener('click', async () => {
       setFileInput('photoRight', entry.photos[3]);
     }
     const tags = buildTagMap();
-    const suspectName = (v('firstName') + v('lastName')) || 'case';
+    const suspectName = personFileName();
     // ส่งตรวจปัสสาวะไม่ออกรายคน — รวมเป็นฉบับเดียวหลังจบลูป
     for (const key of entry.snapshot.selectedDocs.filter(k => k !== 'urine_referral')) {
       try { await generateDoc(key, tags, suspectName); } catch (e) {}
@@ -2146,7 +2213,10 @@ document.getElementById('genQueueBtn').addEventListener('click', async () => {
 
 const DATE_PART_IDS = DATE_FIELDS.flatMap(p => [p + '_day', p + '_month', p + '_year']);
 const CHECKBOX_IDS = ['pb1', 'pb2', 'pb3', 'pb4'];
-const ALL_FIELD_IDS = ['title','firstName','lastName','nickname','alias','age','nationality','ethnicity','religion',
+// ค่าเริ่มต้นตอนล้างฟอร์ม (ช่องอื่นว่าง) — ช่องกลุ่มต่างด้าวไม่มีในเคสที่บันทึกไว้ก่อนหน้านี้ จึงใช้ค่านี้ตอนเปิดเคสเก่าด้วย
+const FIELD_DEFAULTS = { personType: 'thai', foreignDoc: 'none', nationality: 'ไทย', ethnicity: 'ไทย', religion: 'พุทธ', addrProvince: 'จันทบุรี' };
+const FOREIGN_FIELD_IDS = ['personType', 'nameEn', 'foreignDoc'];
+const ALL_FIELD_IDS = [...FOREIGN_FIELD_IDS, 'title','firstName','lastName','nickname','alias','age','nationality','ethnicity','religion',
   'idNumber','phone','occupation','income','education','currentAddress','parents','spouse','spouseAddress',
   'friends','hangouts','knownBy','idIssueAmphoe','idIssueProvince',
   'addrHouseNo','addrMoo','addrRoad','addrTambon','addrAmphoe','addrProvince',
@@ -2159,7 +2229,7 @@ const ALL_FIELD_IDS = ['title','firstName','lastName','nickname','alias','age','
   'phoneBrand','phoneModel','phoneColor','phoneImei1','phoneImei2','recordPlace','sim1Number','sim1Network',
   'sim2Number','sim2Network','officer1Rank','officer1Name','officer1Position','officer1SignerPosition',
   'arrestTambon','dopaFirstName','dopaLastName','dopaIdNumber','dopaLocation','dopaTime','dopaCharge', ...DATE_PART_IDS];
-const PERSON_ONLY_FIELD_IDS = ['title', 'firstName', 'lastName', 'nickname', 'alias', 'age', 'nationality', 'ethnicity', 'religion',
+const PERSON_ONLY_FIELD_IDS = [...FOREIGN_FIELD_IDS, 'title', 'firstName', 'lastName', 'nickname', 'alias', 'age', 'nationality', 'ethnicity', 'religion',
   'idNumber', 'phone', 'occupation', 'income', 'education', 'idIssueAmphoe', 'idIssueProvince',
   'currentAddress', 'parents', 'spouse', 'spouseAddress', 'friends', 'hangouts', 'knownBy',
   'addrHouseNo', 'addrMoo', 'addrRoad', 'addrTambon', 'addrAmphoe', 'addrProvince',
@@ -2176,9 +2246,10 @@ function clearPersonOnlyFields() {
   PERSON_ONLY_FIELD_IDS.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.value = (id === 'nationality' ? 'ไทย' : id === 'ethnicity' ? 'ไทย' : id === 'religion' ? 'พุทธ' : id === 'addrProvince' ? 'จันทบุรี' : '');
+    el.value = FIELD_DEFAULTS[id] || '';
   });
   resetEvidenceRows([]);
+  updateConditionalVisibility();
   syncChargeMirror();
 }
 
@@ -2190,7 +2261,8 @@ function collectFormSnapshot() {
   snap.suspectListEntries = getSuspectListEntries().length && document.querySelectorAll('.suspect-row-detail').length
     ? [...document.querySelectorAll('.suspect-row-detail')].map(row => ({
         name: row.querySelector('.sl-name').value, id: row.querySelector('.sl-id').value,
-        age: row.querySelector('.sl-age').value, address: row.querySelector('.sl-address').value
+        age: row.querySelector('.sl-age').value, address: row.querySelector('.sl-address').value,
+        dob: row.querySelector('.sl-dob').value, nat: row.querySelector('.sl-nat').value, idLabel: row.dataset.idLabel
       }))
     : [];
   snap.evidence = getEvidenceRows();
@@ -2199,6 +2271,7 @@ function collectFormSnapshot() {
 function applyFormSnapshot(snap) {
   ALL_FIELD_IDS.forEach(id => {
     const el = document.getElementById(id);
+    if (el && snap[id] === undefined && FOREIGN_FIELD_IDS.includes(id)) { el.value = FIELD_DEFAULTS[id] || ''; return; }
     if (!el || snap[id] === undefined) return;
     // ข้อมูลเจ้าหน้าที่ที่ว่างใน snapshot เก่า (เคสที่บันทึกไว้ก่อนมีหน้าเลือกเจ้าหน้าที่) ห้ามมาทับคนที่เลือกไว้ตอนเข้าระบบ
     if (OFFICER_FIELD_IDS.includes(id) && !String(snap[id]).trim()) return;
@@ -2216,7 +2289,7 @@ function applyFormSnapshot(snap) {
 // เจ้าหน้าที่ผู้จับกุมที่เลือกตอนเข้าระบบ คงอยู่ทั้งรอบการใช้งาน — ปุ่ม "ใหม่"/สร้างทั้งคิว ต้องไม่ล้าง (เคยล้างแล้วชื่อใน ปยส.115 หาย)
 const OFFICER_FIELD_IDS = ['officer1Rank', 'officer1Name', 'officer1Position', 'officer1SignerPosition', 'officer1CardType', 'cardNoPpst', 'cardNoGov'];
 function clearForm() {
-  ALL_FIELD_IDS.forEach(id => { const el = document.getElementById(id); if (el && !STATION_FIELDS.includes(id) && !OFFICER_FIELD_IDS.includes(id)) el.value = (id === 'nationality' ? 'ไทย' : id === 'ethnicity' ? 'ไทย' : id === 'religion' ? 'พุทธ' : id === 'addrProvince' ? 'จันทบุรี' : ''); });
+  ALL_FIELD_IDS.forEach(id => { const el = document.getElementById(id); if (el && !STATION_FIELDS.includes(id) && !OFFICER_FIELD_IDS.includes(id)) el.value = FIELD_DEFAULTS[id] || ''; });
   CHECKBOX_IDS.forEach(id => { document.getElementById(id).checked = false; });
   document.querySelectorAll('.doc-select').forEach(c => c.checked = false);
   clearSuspectRows();
@@ -2273,8 +2346,8 @@ function renderCasesList() {
 // คืนค่า true เมื่อบันทึกสำเร็จจริง — ถ้าพื้นที่เต็ม/บันทึกไม่ได้ต้องบอกผู้ใช้ ห้ามเงียบ
 async function saveCurrentCase() {
   const snap = collectFormSnapshot();
-  const name = `${v('firstName')} ${v('lastName')}`.trim() || 'ไม่ระบุชื่อ';
-  const idNumber = v('idNumber').replace(/\D/g, '');
+  const name = personKeyName() || 'ไม่ระบุชื่อ';
+  const idNumber = suspectIdNumber().replace(/\D/g, '');
   const createdAt = new Date().toLocaleDateString('th-TH');
   // คนเดิม (เลขบัตรเดียวกัน หรือชื่อเดียวกันถ้าไม่มีเลขบัตร) วันเดียวกัน = อัปเดตเคสเดิม
   // (กดสร้างเอกสารซ้ำหลังแก้คำผิด จะไม่เกิดเคสซ้ำ) — คนเดิมต่างวันยังแยกเป็นเคสใหม่ตามปกติ
@@ -2445,6 +2518,7 @@ function addSuspectRow(data) {
       <input class="sl-id" placeholder="เลขบัตรประชาชน" value="">
       <input class="sl-age" placeholder="อายุ" value="">
       <input class="sl-dob" placeholder="วันเดือนปีเกิด (ถ้ามี)" value="">
+      <input class="sl-nat" placeholder="สัญชาติ (กรอกเฉพาะต่างด้าวไม่มีเลข 13 หลัก)" value="" style="grid-column:1/-1">
       <input class="sl-address" placeholder="ที่อยู่" value="" style="grid-column:1/-1">
     </div>
     <div style="display:flex;gap:6px;margin:4px 0 10px">
@@ -2455,6 +2529,8 @@ function addSuspectRow(data) {
   row.querySelector('.sl-id').value = data.id || '';
   row.querySelector('.sl-age').value = data.age || '';
   row.querySelector('.sl-dob').value = data.dob || '';
+  row.querySelector('.sl-nat').value = data.nat || '';
+  row.dataset.idLabel = data.idLabel || '';
   row.querySelector('.sl-address').value = data.address || '';
   container.appendChild(row);
   row.querySelector('.sl-remove').addEventListener('click', () => row.remove());
@@ -2464,6 +2540,8 @@ function addSuspectRow(data) {
     row.querySelector('.sl-id').value = e.id;
     row.querySelector('.sl-age').value = e.age;
     row.querySelector('.sl-dob').value = e.dob;
+    row.querySelector('.sl-nat').value = e.nat;
+    row.dataset.idLabel = e.idLabel;
     row.querySelector('.sl-address').value = e.address;
   });
 }
@@ -2474,10 +2552,11 @@ function getSuspectListEntries() {
     id: row.querySelector('.sl-id').value.trim(),
     age: row.querySelector('.sl-age').value.trim(),
     dob: row.querySelector('.sl-dob').value.trim(),
+    nat: row.querySelector('.sl-nat').value.trim(), idLabel: row.dataset.idLabel,
     address: row.querySelector('.sl-address').value.trim()
-  })).filter(e => e.name || e.id || e.age || e.address);
+  })).map(e => ({ ...e, foreign: !!e.nat && e.nat !== 'ไทย' })).filter(e => e.name || e.id || e.age || e.address);
   if (entries.length === 0) {
-    if (`${v('firstName')} ${v('lastName')}`.trim()) return [mainSuspectUrineEntry()];
+    if (personKeyName()) return [mainSuspectUrineEntry()];
     return [{ name: '', id: '', age: '', address: '' }];
   }
   return entries;
@@ -2608,8 +2687,7 @@ function collectReportPersons() {
         // ถ้าไม่ได้กรอกของกลางไว้ แต่ ปยส.115 ระบุว่าพบและยึด ให้ใช้ข้อมูลนั้นแทน
         if (!evidence.length && g('searchFound') === 'found' && g('searchDrugType')) evidence = [{ desc: g('searchDrugType'), qty: g('seizedAmount') }];
         return {
-          name: `${g('title')}${g('firstName')}${g('nickname') ? 'หรือ' + g('nickname') : ''} ${g('lastName')}`.trim(),
-          age: g('age'), id: g('idNumber'),
+          ...urineEntryFromSnapshot(s),
           dob: dobDay ? `${dobDay} ${dobMonth !== '' ? THAI_MONTHS[parseInt(dobMonth, 10)] : ''} พ.ศ. ${dobYear}` : '',
           address: composeAddress(g),
           charge: composeChargeText(g),
@@ -2640,7 +2718,8 @@ function buildOperationReport() {
   const personLine = (e, i) => {
     let line = `${i + 1}.${e.name} อายุ ${e.age} ปี`;
     if (e.dob) line += ` วันเดือนปีเกิด ${e.dob}`;
-    line += ` เลขบัตรประจำตัวประชาชน ${e.id}`;
+    // คนไทยที่ยังไม่กรอกเลขบัตร คงป้ายไว้ให้เห็นว่าขาด
+    line += ` ${entryIdText(e) || 'เลขบัตรประจำตัวประชาชน '}`;
     if (e.address) line += ` ที่อยู่ ${e.address}`;
     return line;
   };
@@ -2809,7 +2888,7 @@ function fillSuspectListBlock(xmlStr, entries) {
   const paras = list.map(e => {
     const bits = [e.name];
     if (e.age) bits.push(`อายุ ${e.age} ปี`);
-    if (e.id) bits.push(`เลขบัตรประจำตัวประชาชน ${e.id}`);
+    if (entryIdText(e)) bits.push(entryIdText(e));
     if (e.address) bits.push(`ที่อยู่ ${e.address}`);
     const text = escapeXml(bits.join(' '));
     return templatePara[0].replace('{suspect_list_block}', text);
@@ -2921,13 +3000,38 @@ function initOfficerPresets() {
 }
 
 function updateConditionalVisibility() {
-  document.getElementById('idOtherWrap').style.display = v('idDocType') === 'other' ? '' : 'none';
+  const foreign = isForeign(), foreignDoc = v('foreignDoc');
+  const show = (id, on) => { document.getElementById(id).style.display = on ? '' : 'none'; };
+  show('foreignFields', foreign);
+  show('idNumberWrap', !foreign || foreignDoc !== 'none');
+  show('idIssueAmphoeWrap', !foreign);
+  show('idIssueProvinceWrap', !foreign);
+  document.getElementById('idNumberLabel').textContent = foreign ? (FOREIGN_DOC_LABEL[foreignDoc] || 'เลขที่เอกสาร') : 'เลขบัตรประชาชน';
+  document.getElementById('idNumber').placeholder = foreign ? '' : 'x-xxxx-xxxxx-xx-x';
+  // ปยส.115: ต่างด้าวใช้เอกสารที่เลือกไว้ในข้อมูลผู้ต้องหา ไม่ถามซ้ำ
+  show('idDocTypeWrap', !foreign);
+  show('idDocForeignNote', foreign);
+  document.getElementById('idDocForeignNote').textContent = 'เอกสารแสดงตน: ' + document.getElementById('foreignDoc').selectedOptions[0].textContent + ' (ตามที่เลือกใน "ข้อมูลผู้ต้องหา")';
+  show('idOtherWrap', (foreign ? foreignDoc : v('idDocType')) === 'other');
   document.getElementById('drugTypeWrap').style.display = v('testResult') === 'pos' ? '' : 'none';
   const found = v('searchFound') === 'found';
   document.getElementById('searchDrugWrap').style.display = found ? '' : 'none';
   document.getElementById('searchAmountWrap').style.display = found ? '' : 'none';
 }
+// สลับประเภทผู้ต้องหา: ต่างด้าวต้องไม่มีค่าตั้งต้นของคนไทยค้าง (สัญชาติไทย/พุทธ/จันทบุรี) สลับกลับก็ใส่คืน — ค่าที่ผู้ใช้พิมพ์เองไม่ถูกแตะ
+function applyPersonTypeDefaults() {
+  const foreign = isForeign();
+  const ids = ['nationality', 'ethnicity', 'religion'];
+  if (!['addrHouseNo', 'addrMoo', 'addrRoad', 'addrTambon', 'addrAmphoe'].some(id => v(id))) ids.push('addrProvince');
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el.value === (foreign ? FIELD_DEFAULTS[id] : '')) el.value = foreign ? '' : FIELD_DEFAULTS[id];
+  });
+  updateConditionalVisibility();
+}
 function initConditionalFields() {
+  document.getElementById('personType').addEventListener('change', applyPersonTypeDefaults);
+  document.getElementById('foreignDoc').addEventListener('change', updateConditionalVisibility);
   document.getElementById('idDocType').addEventListener('change', updateConditionalVisibility);
   document.getElementById('testResult').addEventListener('change', updateConditionalVisibility);
   document.getElementById('searchFound').addEventListener('change', updateConditionalVisibility);
@@ -2957,6 +3061,24 @@ function extractThaiId(text) {
   if (grouped) return grouped[1];
   return '';
 }
+// ชื่อต่างด้าว: "Mr.John Example (นายจอห์น ตัวอย่าง)", "นายจอห์น ตัวอย่าง (Mr.John Example)", มีแค่ชื่ออังกฤษหรือแค่ชื่อไทย
+// ชื่อไทยที่ถอดเสียงมีกี่คำก็ได้ (คำแรก = ชื่อ ที่เหลือ = นามสกุล)
+const EN_NAME_RE = /\b(?:Mrs?|Ms|Miss)\b\.?[ \t]*[A-Za-z][A-Za-z.'-]*(?:[ \t]+[A-Za-z][A-Za-z.'-]*)*/i;
+function parseForeignName(text) {
+  const out = {};
+  const en = (text.match(EN_NAME_RE) || [])[0] ||
+    (text.match(/([A-Za-z][A-Za-z.' -]+?)\s*\(\s*(?:นางสาว|นาง|นาย)/) || text.match(/(?:นางสาว|นาง|นาย)[^()\n]*\(\s*([A-Za-z][A-Za-z.' -]+?)\s*\)/) || [])[1];
+  if (en) out.nameEn = en.replace(/\s+/g, ' ').trim();
+  const stop = '(?!อายุ|สัญชาติ|เชื้อชาติ|ศาสนา|เลข|ที่อยู่|บัตร|หนังสือ|ไม่|หรือ|วัน|เกิด|โทร|เบอร์|อาชีพ)';
+  const th = text.match(new RegExp(`(นางสาว|นาง|นาย)[ \\t]*([ก-๙]+?)(?:[ \\t]?หรือ[ \\t]?([ก-๙A-Za-z]+))?((?:[ \\t]+${stop}[ก-๙]+)*)(?:[ \\t]*หรือ[ \\t]*([ก-๙A-Za-z]+))?(?=[\\s(),]|$)`));
+  if (th) {
+    Object.assign(out, { title: th[1], firstName: th[2], lastName: th[4].trim().replace(/\s+/g, ' ') });
+    if (th[3] || th[5]) out.nickname = th[3] || th[5];
+  } else if (en) {
+    out.title = /^Mrs\b/i.test(en) ? 'นาง' : /^(?:Ms|Miss)\b/i.test(en) ? 'นางสาว' : 'นาย';
+  }
+  return out;
+}
 function parseQuickFillText(text) {
   const filled = {};
   const nameMatch = text.match(PERSON_NAME_RE);
@@ -2969,6 +3091,18 @@ function parseQuickFillText(text) {
   }
   const idNumber = extractThaiId(text);
   if (idNumber) filled.idNumber = idNumber;
+  const natMatch = text.match(/(?<!ไม่มี)สัญชาติ\s*([ก-๙]+?)(?=ไม่มี|เชื้อชาติ|ศาสนา|อายุ|[^ก-๙]|$)/);
+  if (natMatch) filled.nationality = natMatch[1];
+  const ethMatch = text.match(/เชื้อชาติ\s*([ก-๙]+?)(?=สัญชาติ|ศาสนา|อายุ|[^ก-๙]|$)/);
+  if (ethMatch) filled.ethnicity = ethMatch[1];
+  // มีเลข 13 หลัก = แบบเดิมแม้สัญชาติอื่น; ไม่มีเลขแต่มีชื่อ Mr./สัญชาติอื่น = ต่างด้าว; ไม่รู้ = คงที่เลือกไว้ในฟอร์ม
+  if (idNumber || filled.nationality === 'ไทย') filled.personType = 'thai';
+  else if (EN_NAME_RE.test(text) || filled.nationality) {
+    ['title', 'firstName', 'lastName', 'nickname'].forEach(k => delete filled[k]);
+    Object.assign(filled, { personType: 'foreign', foreignDoc: 'none' }, parseForeignName(text));
+    const pass = text.match(/(?:หนังสือเดินทาง|พาสปอร์ต|passport)\s*(?:เลขที่|หมายเลข|no\.?)?\s*[:：]?\s*([A-Z]{0,3}[0-9]{5,10})/i);
+    if (pass) { filled.foreignDoc = 'passport'; filled.idNumber = pass[1].toUpperCase(); }
+  }
   const ageMatch = text.match(/อายุ\s*(\d+)/);
   if (ageMatch) filled.age = ageMatch[1];
   // บ้านเลขที่: "บ้านเลขที่ 57", "ที่อยู่ 57 ม.4", "ที่อยู่ บ้านเลขที่ 57", "ที่อยู่ เลขที่ 57"
@@ -3021,9 +3155,24 @@ function parseQuickFillText(text) {
   return filled;
 }
 function applyQuickFill(filled) {
+  // ตั้งประเภทก่อน เพื่อล้าง/คืนค่าตั้งต้นของคนไทย แล้วค่อยใส่ค่าที่อ่านได้ทับ
+  if (filled.personType) {
+    // คนละคนกับที่ค้างในฟอร์ม และมีต่างด้าวเกี่ยวข้อง → ล้างข้อมูลตัวบุคคลก่อน (ต่างด้าวมักมีข้อมูลไม่ครบ
+    // ที่อยู่/สัญชาติ/วันเกิดของคนก่อนจะค้างไปออกในเอกสาร) ข้อหา/หมายจับไม่ล้าง
+    const before = personKeyName();
+    const after = personKeyName(id => filled[id] || '');
+    if (before && before !== after && (isForeign() || filled.personType === 'foreign')) {
+      PERSON_ONLY_FIELD_IDS.filter(id => !CHARGE_FIELD_IDS.includes(id) && id !== 'courtDocNo')
+        .forEach(id => { const el = document.getElementById(id); if (el) el.value = FIELD_DEFAULTS[id] || ''; });
+    }
+    document.getElementById('personType').value = filled.personType;
+    if (filled.personType === 'foreign') { document.getElementById('idNumber').value = ''; document.getElementById('nameEn').value = ''; }
+    applyPersonTypeDefaults();
+  }
   Object.keys(filled).forEach(key => { const el = document.getElementById(key); if (el) el.value = filled[key]; });
+  updateConditionalVisibility();
 }
-const PERSON_LINE_RE = /(นางสาว|นาง|นาย)\s*[ก-๙A-Za-z]+\s+[ก-๙A-Za-z]+/;
+const PERSON_LINE_RE = /(?:นางสาว|นาง|นาย)\s*[ก-๙A-Za-z]+\s+[ก-๙A-Za-z]+|\b(?:Mrs?|Ms|Miss)\b\.?[ \t]*[A-Za-z]/i;
 // เพิ่มหลายคนเข้าคิวในครั้งเดียว — ใช้ทั้งข้อความหลายบรรทัด และไฟล์ Excel ทะเบียนราษฎรหลายไฟล์
 // filledList: [{ id ช่องในฟอร์ม: ค่า }] ต่อคน / คืนค่า false ถ้ายังไม่ได้ติ๊กเอกสาร (แจ้งผู้ใช้ใน msg แล้ว)
 function addFilledPersonsToQueue(filledList, msg, retryHint) {
@@ -3041,12 +3190,12 @@ function addFilledPersonsToQueue(filledList, msg, retryHint) {
   const hasSharedCharge = Object.values(sharedCharge).some(Boolean) || sharedEvidence.length > 0;
   let added = 0;
   filledList.forEach(filled => {
-    if (!filled.firstName) return;
+    if (!filled.firstName && !filled.nameEn) return;
     clearPersonOnlyFields();
     CHARGE_FIELD_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.value = sharedCharge[id]; });
     if (sharedEvidence.length) resetEvidenceRows(sharedEvidence);
     applyQuickFill(filled);
-    const name = `${v('firstName')} ${v('lastName')}`.trim();
+    const name = personKeyName();
     if (!name || docs.length === 0) return;
     const snap = collectFormSnapshot();
     snap.selectedDocs = docs;
@@ -3064,7 +3213,8 @@ function addFilledPersonsToQueue(filledList, msg, retryHint) {
   return true;
 }
 document.getElementById('quickFillBtn').addEventListener('click', () => {
-  const text = document.getElementById('quickFillText').value;
+  // ชื่อไทยในวงเล็บที่ขึ้นบรรทัดใหม่เป็นของคนเดียวกับชื่ออังกฤษบรรทัดบน
+  const text = document.getElementById('quickFillText').value.replace(/([A-Za-z])[ \t]*\n\s*\((?=\s*(?:นางสาว|นาง|นาย))/g, '$1 (');
   const msg = document.getElementById('quickFillMsg');
   const personLines = text.split('\n').map(l => l.trim()).filter(l => PERSON_LINE_RE.test(l));
 
@@ -3079,7 +3229,7 @@ document.getElementById('quickFillBtn').addEventListener('click', () => {
   applyQuickFill(filled);
   const count = Object.keys(filled).length;
   msg.textContent = count > 0
-    ? `กรอกให้แล้ว ${count} ช่อง (${Object.keys(filled).join(', ')}) กรุณาเลื่อนขึ้นไปตรวจสอบความถูกต้องอีกครั้งก่อนใช้งาน`
+    ? (filled.personType === 'foreign' ? 'ตั้งเป็น "ต่างด้าว" ให้แล้ว — ' : '') + `กรอกให้แล้ว ${count} ช่อง (${Object.keys(filled).join(', ')}) กรุณาตรวจสอบความถูกต้องอีกครั้งก่อนใช้งาน`
     : 'ไม่พบข้อมูลที่จดจำได้จากข้อความนี้ ลองใส่คำนำหน้าแบบ "เลขบัตรประชาชน", "อายุ", "บ้านเลขที่" ให้ชัดเจน หรือกรอกเองในฟอร์มด้านล่าง';
 });
 
@@ -4546,6 +4696,19 @@ function posterPublicText(text, nameMode) {
       const r = (i >= 0 ? rest.slice(i) : rest.replace(/(?:ซ\.|ซอย|ถ\.|ถนน)\s*\S+/g, '').replace(/(?:ม\.|หมู่ที่|หมู่)\s*/g, '').replace(/[0-9๐-๙]+(?:\/[0-9๐-๙]+)?/g, '').replace(/[-–\/]+/g, ' ')).trim();
       return r ? 'ที่อยู่ ' + r : '';
     });
+  // ชื่อต่างด้าว "Mr.John Example (นายจอห์น ตัวอย่าง)" / "นายจอห์น ตัวอย่าง (Mr.John Example)" → เหลือชื่อไทย แล้วให้กฎด้านล่างย่อต่อ
+  // มีแต่ชื่ออังกฤษ → "Mr. J." เสมอ (ไม่มีชื่อเล่นให้ใช้) / เลขหนังสือเดินทางและ "ไม่มีเอกสารประจำตัว" ไม่ออกภาพ
+  t = t
+    .replace(new RegExp(`[ \\t]*(?:${Object.values(FOREIGN_DOC_LABEL).join('|')})[ \\t]*[A-Za-z0-9๐-๙-]*|[ \\t]*${NO_ID_TEXT}`, 'g'), '')
+    .replace(new RegExp(`[A-Za-z][A-Za-z.' \\t-]*\\(\\s*(${POSTER_TITLE_RE}[^()\\n]*)\\)`, 'g'), '$1')
+    .replace(new RegExp(`(${POSTER_TITLE_RE}[^()\\n]*?)[ \\t]*\\([ \\t]*[A-Za-z][A-Za-z.' \\t-]*\\)`, 'g'), '$1')
+    // ลืมเลือกคำนำหน้า: ชื่อไทยในวงเล็บหลังชื่ออังกฤษตัดทิ้ง / บรรทัด "1.สมชาย ใจดี อายุ…" เหลืออักษรแรก
+    .replace(/([A-Za-z])[ \t]*\([^()\n]*\)(?=[ \t]+(?:อายุ|สัญชาติ))/g, '$1')
+    .replace(new RegExp(`^([0-9๐-๙]{1,2}\\.[ \\t]*)(?!${POSTER_TITLE_RE})([เแโใไ]?[ก-ฮ])[^\\n]*?(?=[ \\t]+อายุ[ \\t])`, 'gm'), '$1$2.')
+    .replace(/\b(Mrs?|Ms|Miss)\b\.?[ \t]*([A-Za-z])[A-Za-z.'-]*(?:[ \t]+[A-Za-z][A-Za-z.'-]*)*/gi, (m, title, ini) => `${title}${/^miss$/i.test(title) ? '' : '.'} ${ini.toUpperCase()}.`)
+    .replace(/(^|[0-9๐-๙]\.)[ \t]*(?!(?:Mrs?|Ms|Miss)\b)([A-Za-z])[A-Za-z.'-]*(?:[ \t]+[A-Za-z][A-Za-z.'-]*)*(?=[ \t]+(?:อายุ|สัญชาติ))/gm, (m, lead, ini) => `${lead}${ini.toUpperCase()}.`)
+    // ชื่อไทยที่ถอดเสียงหลายคำ: เหลือชื่อ + คำเดียวก่อน "อายุ" ไม่งั้นคำที่เกินหลุดออกภาพ
+    .replace(new RegExp(`(?<=^|\\s|[0-9๐-๙]\\.)(${POSTER_TITLE_RE}[ \\t]?(?:\\S+หรือ[ \\t]+)?\\S+(?<!หรือ))(?:[ \\t]+(?!อายุ|สัญชาติ)[^\\s0-9๐-๙]+)+([ \\t]+(?!อายุ|สัญชาติ)[^\\s0-9๐-๙]+)(?=[ \\t]+(?:อายุ|สัญชาติ))`, 'gm'), '$1$2');
   if (nameMode !== 'full' && nameMode !== 'short') {
     // ค่าเริ่มต้น (ลงสาธารณะ กัน PDPA): เหลือคำนำหน้า + ชื่อเล่น — "นายสมชายหรือแดง ใจดี" → "นายแดง"
     // ไม่มีชื่อเล่น → อักษรแรกของชื่อ "นาย ส." · เด็ก/เยาวชน → ไม่แสดงชื่อเลย (กฎหมายห้ามเปิดเผยตัวเด็ก)
@@ -4964,14 +5127,14 @@ document.getElementById('downloadBlurBtn').addEventListener('click', () => {
   if (!blurOriginalImage) { document.getElementById('reportMsg').textContent = 'ยังไม่ได้เลือกรูป'; return; }
   const canvas = document.getElementById('blurCanvas');
   const link = document.createElement('a');
-  link.download = `เบลอหน้า_${(v('firstName') + v('lastName')) || 'case'}.jpg`;
+  link.download = `เบลอหน้า_${personFileName()}.jpg`;
   link.href = canvas.toDataURL('image/jpeg', 0.9);
   link.click();
 });
 
 function parseArrestRecordText(text) {
   const filled = {};
-  const nameMatch = text.match(/จับกุมตัว\s*(นางสาว|นาง|นาย)\s*([ก-๙A-Za-z]+?)(?:\s?หรือ\s?([ก-๙A-Za-z]+))?\s+([ก-๙A-Za-z]+)/);
+  const nameMatch = text.match(/จับกุมตัว\s*(?:[A-Za-z][A-Za-z.' -]*\(\s*)?(นางสาว|นาง|นาย)\s*([ก-๙A-Za-z]+?)(?:\s?หรือ\s?([ก-๙A-Za-z]+))?\s+([ก-๙A-Za-z]+)/);
   if (nameMatch) { filled.dopaFirstName = nameMatch[2]; filled.dopaLastName = nameMatch[4]; }
   const idMatch = text.match(/หมายเลขประจำตัวประชาชน\s*([0-9][0-9\s-]{10,17}[0-9])/) || text.match(/\b(\d{13})\b/);
   if (idMatch) filled.dopaIdNumber = idMatch[1].replace(/\s+/g, '');

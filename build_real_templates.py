@@ -119,7 +119,7 @@ def build_drug_test_115():
         (7, card_no, "{card_no_ppst}"),
         (8, "☐", "{cb_card_gov}"),
         (8, "เลขที่", "เลขที่ {card_no_gov}"),
-        (10, suspect, "{suspect_title}{suspect_full_name}"),
+        (10, suspect, "{suspect_display_name}"),
         (10, age, "อายุ {suspect_age} ปี"),
         (11, "☑ บัตรประชาชน", "{cb_id_card} บัตรประชาชน"),
         (11, "☐ บัตรคนซึ่งไม่มีสัญชาติไทย", "{cb_id_alien} บัตรคนซึ่งไม่มีสัญชาติไทย"),
@@ -258,11 +258,12 @@ def build_court_referral():
             "ลงวันที่ {warrant_date} ในความผิดฐาน {charge}นั้น")
 
     # [7] ผู้ต้องหา + ผู้นำตัวส่งศาล — ฟอร์มนี้ใช้ยศ/ตำแหน่งตัวเต็มทั้งหมด
+    # {..._clause} แอปประกอบทั้งวลีให้ เพราะต่างด้าวที่ไม่มีเอกสารไม่มี "หมายเลขประจำตัวประชาชน"/"ที่อยู่"
     flatten(p[7],
-            "{station_name} จังหวัด{province} ขอเรียนว่า ได้ทำการจับกุม {suspect_title}{suspect_name_with_nick} "
-            "อายุ {suspect_age} ปี สัญชาติ {suspect_nationality} หมายเลขประจำตัวประชาชน {suspect_id_number} "
-            "ที่อยู่ {suspect_address_court} จึงมอบหมายให้ {officer1_rank_full}{officer1_name} {officer1_position_full} "
-            "{station_name} จังหวัด{province} พร้อมพวก เป็นผู้นำตัว{suspect_title}{suspect_name_with_nick} "
+            "{station_name} จังหวัด{province} ขอเรียนว่า ได้ทำการจับกุม {suspect_display_name_nick} "
+            "อายุ {suspect_age} ปี สัญชาติ {suspect_nationality} {suspect_id_clause_court} "
+            "{suspect_address_court_clause}จึงมอบหมายให้ {officer1_rank_full}{officer1_name} {officer1_position_full} "
+            "{station_name} จังหวัด{province} พร้อมพวก เป็นผู้นำตัว{suspect_display_name_joined} "
             "มาส่งตัวที่{court_name} เพื่อดำเนินการต่อไป พร้อมนี้ ได้แนบบันทึกการจับกุมตัว มาพร้อมนี้ด้วยแล้ว จำนวน ๑ ฉบับ")
 
     # ผู้ลงนาม (รอง ผกก. ปฏิบัติราชการแทน ผกก.) — คงการเคาะวรรคจัดตำแหน่งของฟอร์มเดิมไว้
@@ -392,7 +393,7 @@ def build_phone_consent_m80():
     set_runs(p[4], {6: "{record_day}", 11: "{record_month}", 18: "{record_year}"})
 
     # ข้าพเจ้า <แท็บ> คำนำหน้า+ชื่อ-สกุล
-    set_runs(p[5], {2: "{suspect_title}{suspect_full_name}"})
+    set_runs(p[5], {2: "{suspect_display_name}"})
 
     # อายุ / ที่อยู่ (บ้านเลขที่) / หมู่ที่ / ถนน / ตำบล — ช่องถนนต้นฉบับว่าง (เว้นวรรคก่อน "ตำบล") จึงใส่ค่าไว้ตรงนั้น
     expect(p[6], 0, "อายุ"); expect(p[6], 5, "ที่อยู่"); expect(p[6], 9, "หมู่ที่")
