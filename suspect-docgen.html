@@ -235,7 +235,7 @@
       <p>กรอกครั้งเดียว ออกเอกสารได้หลายฉบับ</p>
     </div>
     <!-- เวลา build ไม่แสดงบนหน้าจอ (ผู้ใช้ขอเอาออก) เก็บไว้ใน meta ให้ตรวจได้ว่าเว็บที่ขึ้นไปเป็นเวอร์ชันล่าสุด -->
-    <meta name="build" content="18/12/2569 13:58">
+    <meta name="build" content="18/12/2569 14:15">
     <div class="credit-top">BY บังโต KN60</div>
     <button type="button" class="header-logout" id="logoutBtn">ออกจากระบบ</button>
   </header>
@@ -970,8 +970,11 @@
         <h2>ข้อมูลสำหรับรายงานอำเภอ/อัยการ</h2>
         <p class="note" style="margin-top:0">ข้อมูลในพาแนลนี้แยกต่างหากจากฟิลด์เอกสารทั้ง 5 แบบด้านซ้ายทั้งหมด — มาจากบันทึกจับกุมโดยเฉพาะ ไม่เกี่ยวกัน</p>
 
+        <button type="button" class="btn btn-primary btn-sm" id="arrestRecordFileBtn">📎 แนบไฟล์บันทึกจับกุม (Word / PDF)</button>
+        <input type="file" id="arrestRecordFile" accept=".docx,.pdf,.txt,image/*" style="display:none">
+        <p class="note" style="margin:6px 0">ไฟล์อ่านในเครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นเว็บ — หรือจะวางข้อความเองในช่องนี้ก็ได้</p>
         <textarea id="arrestRecordText" rows="3" placeholder="วางเนื้อหาบันทึกจับกุมทั้งก้อน ระบบจะพยายามดึงชื่อ/เลขบัตร/สถานที่/วันเวลาที่จับ/ข้อหาให้"></textarea>
-        <button type="button" class="btn btn-primary btn-sm" id="arrestRecordFillBtn" style="margin-top:8px">แยกข้อมูลกรอกให้อัตโนมัติ</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="arrestRecordFillBtn" style="margin-top:8px">แยกข้อมูลกรอกให้อัตโนมัติ</button>
         <p class="note" id="arrestRecordMsg" style="margin-top:6px">วางบันทึกจับกุมทั้งก้อน ระบบจะดึงเท่าที่ทำได้ ควรตรวจสอบซ้ำก่อนใช้งานเสมอ</p>
 
         <div class="grid2" style="margin-top:10px">
@@ -5132,15 +5135,23 @@ document.getElementById('downloadBlurBtn').addEventListener('click', () => {
   link.click();
 });
 
-function parseArrestRecordText(text) {
+// ส่วน "จับกุมตัว … พร้อมด้วยของกลาง/โดยกล่าวหาว่า" = ตัวผู้ถูกจับเท่านั้น (พฤติการณ์มีชื่อ/เลขบัตรของคนอื่น เช่น คนขับรถ พยาน)
+function arrestedSection(text) {
+  return (text.match(/จับกุมตัว([\s\S]*?)(?=พร้อมด้วยของกลาง|พร้อมของกลาง|โดยกล่าวหาว่า)/) || [])[1];
+}
+function parseArrestRecordText(raw) {
   const filled = {};
-  const nameMatch = text.match(/จับกุมตัว\s*(?:[A-Za-z][A-Za-z.' -]*\(\s*)?(นางสาว|นาง|นาย)\s*([ก-๙A-Za-z]+?)(?:\s?หรือ\s?([ก-๙A-Za-z]+))?\s+([ก-๙A-Za-z]+)/);
+  // บันทึกจริงพิมพ์เลขไทยปนอารบิกในคำเดียวกันได้ เช่น "07.๐๐"
+  const text = raw.replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)).replace(/\u00a0/g, ' ');
+  const section = arrestedSection(text);
+  const who = section === undefined ? text : section;
+  const nameMatch = text.match(/จับกุมตัว\s*(?:\d{1,2}\s*[.)]\s*)?(?:[A-Za-z][A-Za-z.' -]*\(\s*)?(นางสาว|นาง|นาย)\s*([ก-๙A-Za-z]+?)(?:\s?หรือ\s?([ก-๙A-Za-z]+))?\s+([ก-๙A-Za-z]+)/);
   if (nameMatch) { filled.dopaFirstName = nameMatch[2]; filled.dopaLastName = nameMatch[4]; }
-  const idMatch = text.match(/หมายเลขประจำตัวประชาชน\s*([0-9][0-9\s-]{10,17}[0-9])/) || text.match(/\b(\d{13})\b/);
-  if (idMatch) filled.dopaIdNumber = idMatch[1].replace(/\s+/g, '');
+  const idMatch = who.match(/เลข(?:บัตร)?ประจำตัว(?:ประชาชน)?\s*([0-9][0-9 -]{10,17}[0-9])/) || who.match(/\b(\d{13})\b/);
+  if (idMatch && idMatch[1].replace(/\D/g, '').length === 13) filled.dopaIdNumber = idMatch[1].replace(/\s+/g, '');
   const locMatch = text.match(/สถานที่จับกุม\s+([^\n]+)/);
   if (locMatch) {
-    const fullLoc = locMatch[1].trim();
+    const fullLoc = locMatch[1].split('วัน/เดือน/ปี')[0].trim();  // ไฟล์ PDF ไม่มีการขึ้นบรรทัด
     const tMatch = fullLoc.match(/(?:ตำบล|ต\.)\s*([ก-๙]+)/);
     if (tMatch) {
       const found = ARREST_TAMBONS.find(t => tMatch[1].startsWith(t) || t.startsWith(tMatch[1]));
@@ -5149,29 +5160,67 @@ function parseArrestRecordText(text) {
     // ตัดส่วน ตำบล/อำเภอ/จังหวัด (รวมตัวย่อ ต./อ./จ.) ออก เหลือแค่ที่อยู่/บริเวณ+หมู่ เพราะ ต./อ./จ. กรอกผ่าน dropdown แยกอยู่แล้ว
     filled.dopaLocation = fullLoc.replace(/\s*(?:ตำบล|ต\.).*$/, '').trim();
   }
-  const dtMatch = text.match(/ที่จับ\s+(\d{1,2})\s+([ก-๙]+)\s+(\d{4})\s*เวลา\s*(\d{1,2}[.:]\d{2})/);
+  const dtMatch = text.match(/ที่จับ\s+(\d{1,2})\s+([ก-๙]+)\s+(\d{4})\s*เวลา\s*(\d{1,2}\s*[.:]\s*\d{2})/);
   if (dtMatch) {
     const monthIdx = THAI_MONTHS.indexOf(dtMatch[2]);
     if (monthIdx >= 0) {
       filled.dopaDate_day = dtMatch[1];
       filled.dopaDate_month = String(monthIdx);
       filled.dopaDate_year = dtMatch[3];
-      filled.dopaTime = dtMatch[4];
+      filled.dopaTime = dtMatch[4].replace(/\s/g, '');
     }
   }
-  const chargeMatch = text.match(/โดยกล่าวหาว่า\s+([\s\S]+?)(?=\n\s*\n|\n\s*พฤติการณ์|$)/);
+  const chargeMatch = text.match(/โดยกล่าวหาว่า\s+([\s\S]+?)(?=\n\s*\n|\s*พฤติการณ์|$)/);
   if (chargeMatch) filled.dopaCharge = chargeMatch[1].trim();
   return filled;
 }
-document.getElementById('arrestRecordFillBtn').addEventListener('click', () => {
-  const text = document.getElementById('arrestRecordText').value;
+const DOPA_FIELD_LABELS = {
+  dopaFirstName: 'ชื่อ', dopaLastName: 'นามสกุล', dopaIdNumber: 'เลขบัตรประชาชน', dopaLocation: 'สถานที่จับกุม', arrestTambon: 'ตำบลที่จับ',
+  dopaDate_day: 'วันที่จับ', dopaDate_month: '', dopaDate_year: '', dopaTime: 'เวลาจับ', dopaCharge: 'ข้อหา'
+};
+function fillFromArrestRecord(text) {
   const filled = parseArrestRecordText(text);
-  applyQuickFill(filled);
-  const count = Object.keys(filled).length;
   const msg = document.getElementById('arrestRecordMsg');
-  msg.textContent = count > 0
-    ? `กรอกให้แล้ว ${count} ช่อง (${Object.keys(filled).join(', ')}) — กรุณาตรวจสอบและเลือกตำบลเองด้วย`
-    : 'ไม่พบรูปแบบที่จดจำได้ในข้อความนี้ กรอกเองในช่องด้านล่างแทนได้';
+  if (!Object.keys(filled).length) {
+    msg.textContent = 'ไม่พบรูปแบบที่จดจำได้ในข้อความนี้ กรอกเองในช่องด้านล่างแทนได้ (ช่องด้านล่างยังเป็นข้อมูลเดิม ไม่ได้เปลี่ยน)';
+    return;
+  }
+  // ล้างของคนก่อนหน้า — คนที่ไม่มีเลขบัตรต้องไม่ได้เลขบัตรของคนเก่าค้างไปลงเว็บอำเภอ
+  Object.keys(DOPA_FIELD_LABELS).forEach(id => { document.getElementById(id).value = ''; });
+  applyQuickFill(filled);
+  const names = ids => ids.map(id => DOPA_FIELD_LABELS[id]).filter(Boolean).join(', ');
+  const missing = names(Object.keys(DOPA_FIELD_LABELS).filter(id => !filled[id]));
+  const people = ((arrestedSection(text) || '').match(/อายุ\s*[0-9๐-๙]+\s*ปี/g) || []).length;
+  msg.textContent = `กรอกให้แล้ว: ${names(Object.keys(DOPA_FIELD_LABELS).filter(id => filled[id]))}` +
+    (missing ? ` · ไม่พบในบันทึก: ${missing}` : '') +
+    (people > 1 ? ` · ⚠️ บันทึกนี้มีผู้ถูกจับ ${people} คน กรอกให้เฉพาะคนแรก` : '') + ' — ตรวจทุกช่องก่อนคัดลอก';
+}
+document.getElementById('arrestRecordFillBtn').addEventListener('click', () => fillFromArrestRecord(document.getElementById('arrestRecordText').value));
+// ข้อความจากไฟล์ Word: 1 ย่อหน้า = 1 บรรทัด
+async function docxToText(file) {
+  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const part = zip.file('word/document.xml');
+  if (!part) throw new Error('ไม่ใช่ไฟล์ Word (.docx)');
+  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const doc = new DOMParser().parseFromString(await part.async('string'), 'application/xml');
+  return [...doc.getElementsByTagNameNS(W, 'p')].map(p => [...p.getElementsByTagNameNS(W, '*')].map(n =>
+    n.localName === 't' ? n.textContent : n.localName === 'tab' && n.parentNode.localName === 'r' ? '\t' : n.localName === 'br' ? '\n' : '').join('')).join('\n');
+}
+document.getElementById('arrestRecordFileBtn').addEventListener('click', () => document.getElementById('arrestRecordFile').click());
+document.getElementById('arrestRecordFile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const msg = document.getElementById('arrestRecordMsg');
+  if (/\.doc$/i.test(file.name)) { msg.textContent = 'ไฟล์ .doc รุ่นเก่าอ่านไม่ได้ — เปิดใน Word แล้วบันทึกเป็น .docx ก่อน'; return; }
+  msg.textContent = 'กำลังอ่านไฟล์...';
+  try {
+    const text = /\.docx$/i.test(file.name) ? await docxToText(file)
+      : await extractTextFromFile(file, p => { msg.textContent = `กำลังอ่านตัวอักษรจากรูป ${p}%...`; });
+    if (!text.trim()) { msg.textContent = 'ไฟล์นี้ไม่มีตัวหนังสือให้อ่าน (น่าจะเป็นไฟล์สแกน) — ใช้ไฟล์ Word แทน'; return; }
+    document.getElementById('arrestRecordText').value = text;
+    fillFromArrestRecord(text);
+  } catch (err) { msg.textContent = 'อ่านไฟล์ไม่สำเร็จ: ' + (err.message || err); }
 });
 
 // เจ้าหน้าที่ผู้รับผิดชอบ ม.22: เลขบัตร/เบอร์โทรจริงของเจ้าหน้าที่ — เก็บในเครื่องนี้แยกตามบัญชีเท่านั้น
@@ -5431,7 +5480,7 @@ document.getElementById('copyDopaBtn').addEventListener('click', async () => {
   if (m22.pid && m22.fname) payload.responsible_officer = m22;
   try {
     await navigator.clipboard.writeText(JSON.stringify(payload));
-    msg.textContent = 'คัดลอกแล้ว ไปกดปุ่ม bookmarklet ที่หน้าเว็บ DOPA ได้เลย';
+    msg.textContent = 'คัดลอกแล้ว — ไปหน้า "แจ้งการควบคุมตัว" ในเว็บ arrest.dopa.go.th แล้วกดปุ่ม "📋 กรอกจาก suspect-docgen" มุมขวาล่าง';
   } catch (e) {
     msg.textContent = 'คัดลอกไม่สำเร็จ: ' + e.message;
   }
