@@ -5179,10 +5179,10 @@ function parseArrestedPeople(section) {
     const stop = '(?!อายุ|สัญชาติ|เชื้อชาติ|หมายเลข|เลข|ที่อยู่|อยู่|บัตร|หนังสือ|ไม่|หรือ|เกิด|ตาม|พร้อม)';
     const th = t.match(new RegExp(`(นางสาว|นาง|นาย|น\\.ส\\.)[ \\t]*([ก-๙]+?)(?:[ \\t]*หรือ[ \\t]*[ก-๙A-Za-z]+)?((?:[ \\t]+${stop}[ก-๙]+)*)(?:[ \\t]*หรือ[ \\t]*[ก-๙A-Za-z]+)?(?=[\\s(),]|$)`));
     const enWords = en.replace(EN_TITLE_RE, '').split(/\s+/).filter(Boolean);
-    const withEn = (a, b) => a && b ? `${a} (${b})` : a || b;
     const p = {
       title: th ? th[1].replace('น.ส.', 'นางสาว') : /^Mrs\b/i.test(en) ? 'นาง' : /^(?:Ms|Miss)\b/i.test(en) ? 'นางสาว' : 'นาย',
-      fname: withEn(th ? th[2] : '', enWords[0]), lname: withEn(th ? th[3].trim().replace(/\s+/g, ' ') : '', enWords.slice(1).join(' ')),
+      // เว็บอำเภอ: ต่างด้าวที่มีชื่ออังกฤษใช้ชื่ออังกฤษอย่างเดียว (ผู้ใช้กำหนด) ชื่อไทยยังอยู่ในพฤติการณ์
+      fname: enWords[0] || (th ? th[2] : ''), lname: enWords.length ? enWords.slice(1).join(' ') : th ? th[3].trim().replace(/\s+/g, ' ') : '',
       age: (t.match(/อายุ\s*(\d{1,3})/) || [])[1] || '', idType: '', idNumber: '', tel: (t.match(/(?:โทร|เบอร์)[^\d\n]{0,20}(0[\d -]{8,11}\d)/) || [])[1] || '',
       addr: '', tambon: '', amphoe: '', province: ''
     };
