@@ -235,7 +235,7 @@
       <p>กรอกครั้งเดียว ออกเอกสารได้หลายฉบับ</p>
     </div>
     <!-- เวลา build ไม่แสดงบนหน้าจอ (ผู้ใช้ขอเอาออก) เก็บไว้ใน meta ให้ตรวจได้ว่าเว็บที่ขึ้นไปเป็นเวอร์ชันล่าสุด -->
-    <meta name="build" content="18/12/2569 14:15">
+    <meta name="build" content="18/12/2569 14:28">
     <div class="credit-top">BY บังโต KN60</div>
     <button type="button" class="header-logout" id="logoutBtn">ออกจากระบบ</button>
   </header>
@@ -971,7 +971,7 @@
         <p class="note" style="margin-top:0">ข้อมูลในพาแนลนี้แยกต่างหากจากฟิลด์เอกสารทั้ง 5 แบบด้านซ้ายทั้งหมด — มาจากบันทึกจับกุมโดยเฉพาะ ไม่เกี่ยวกัน</p>
 
         <button type="button" class="btn btn-primary btn-sm" id="arrestRecordFileBtn">📎 แนบไฟล์บันทึกจับกุม (Word / PDF)</button>
-        <input type="file" id="arrestRecordFile" accept=".docx,.pdf,.txt,image/*" style="display:none">
+        <input type="file" id="arrestRecordFile" accept=".doc,.docx,.pdf,.txt,image/*" style="display:none">
         <p class="note" style="margin:6px 0">ไฟล์อ่านในเครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นเว็บ — หรือจะวางข้อความเองในช่องนี้ก็ได้</p>
         <textarea id="arrestRecordText" rows="3" placeholder="วางเนื้อหาบันทึกจับกุมทั้งก้อน ระบบจะพยายามดึงชื่อ/เลขบัตร/สถานที่/วันเวลาที่จับ/ข้อหาให้"></textarea>
         <button type="button" class="btn btn-ghost btn-sm" id="arrestRecordFillBtn" style="margin-top:8px">แยกข้อมูลกรอกให้อัตโนมัติ</button>
@@ -5158,7 +5158,7 @@ function parseArrestRecordText(raw) {
       if (found) filled.arrestTambon = found;
     }
     // ตัดส่วน ตำบล/อำเภอ/จังหวัด (รวมตัวย่อ ต./อ./จ.) ออก เหลือแค่ที่อยู่/บริเวณ+หมู่ เพราะ ต./อ./จ. กรอกผ่าน dropdown แยกอยู่แล้ว
-    filled.dopaLocation = fullLoc.replace(/\s*(?:ตำบล|ต\.).*$/, '').trim();
+    filled.dopaLocation = fullLoc.replace(/\s*(?:ตำบล|ต\.).*$/, '').replace(/(^|\s)ม[ .]*(?=\d)/, '$1ม.').trim();
   }
   const dtMatch = text.match(/ที่จับ\s+(\d{1,2})\s+([ก-๙]+)\s+(\d{4})\s*เวลา\s*(\d{1,2}\s*[.:]\s*\d{2})/);
   if (dtMatch) {
@@ -5196,7 +5196,66 @@ function fillFromArrestRecord(text) {
     (people > 1 ? ` · ⚠️ บันทึกนี้มีผู้ถูกจับ ${people} คน กรอกให้เฉพาะคนแรก` : '') + ' — ตรวจทุกช่องก่อนคัดลอก';
 }
 document.getElementById('arrestRecordFillBtn').addEventListener('click', () => fillFromArrestRecord(document.getElementById('arrestRecordText').value));
-// ข้อความจากไฟล์ Word: 1 ย่อหน้า = 1 บรรทัด
+// ข้อความจากไฟล์ Word รุ่นเก่า (.doc 97–2003): เปิดกล่อง OLE → หา stream WordDocument + 0Table/1Table → ต่อข้อความตาม piece table
+function docToText(buffer) {
+  const dv = new DataView(buffer), u8 = new Uint8Array(buffer);
+  const u16 = o => dv.getUint16(o, true), u32 = o => dv.getUint32(o, true);
+  if (buffer.byteLength < 1536 || u32(0) !== 0xE011CFD0) throw new Error('ไม่ใช่ไฟล์ Word (.doc) ที่อ่านได้ — เปิดใน Word แล้วบันทึกเป็น .docx');
+  const size = 1 << u16(0x1E), END = 0xFFFFFFFA, at = s => (s + 1) * size;
+  const fatSectors = [];
+  for (let i = 0; i < 109; i++) { const s = u32(0x4C + i * 4); if (s < END) fatSectors.push(s); }
+  for (let s = u32(0x44), n = 0; s < END && n < 1000; n++) {
+    for (let i = 0; i < size / 4 - 1; i++) { const f = u32(at(s) + i * 4); if (f < END) fatSectors.push(f); }
+    s = u32(at(s) + size - 4);
+  }
+  const next = s => u32(at(fatSectors[Math.floor(s / (size / 4))]) + (s % (size / 4)) * 4);
+  const readChain = start => {
+    const parts = [];
+    for (let s = start; s < END; s = next(s)) {
+      if (parts.length > buffer.byteLength / size) throw new Error('ไฟล์เสียหาย');
+      parts.push(u8.subarray(at(s), at(s) + size));
+    }
+    const out = new Uint8Array(parts.length * size);
+    parts.forEach((p, i) => out.set(p, i * size));
+    return out;
+  };
+  const dir = readChain(u32(0x30)), dd = new DataView(dir.buffer), entries = {};
+  for (let o = 0; o + 128 <= dir.length; o += 128) {
+    const len = dd.getUint16(o + 64, true);
+    if (len > 2) entries[new TextDecoder('utf-16le').decode(dir.subarray(o, o + len - 2))] = { start: dd.getUint32(o + 116, true), size: dd.getUint32(o + 120, true) };
+  }
+  const readStream = name => {
+    const e = entries[name];
+    if (!e) throw new Error('ไม่พบเนื้อหาในไฟล์ .doc นี้');
+    if (e.size >= u32(0x38)) return readChain(e.start).slice(0, e.size);
+    // stream เล็กเก็บรวมใน mini stream เป็นช่องละ 64 ไบต์
+    const mini = readChain(entries['Root Entry'].start), mf = new DataView(readChain(u32(0x3C)).buffer), out = new Uint8Array(Math.ceil(e.size / 64) * 64);
+    for (let s = e.start, i = 0; s < END && i * 64 < out.length; s = mf.getUint32(s * 4, true), i++) out.set(mini.subarray(s * 64, s * 64 + 64), i * 64);
+    return out.slice(0, e.size);
+  };
+  const main = readStream('WordDocument'), fib = new DataView(main.buffer), flags = fib.getUint16(0x0A, true);
+  if (flags & 0x0100) throw new Error('ไฟล์นี้ใส่รหัสผ่านไว้ — เอารหัสออกก่อน');
+  const table = readStream(flags & 0x0200 ? '1Table' : '0Table'), td = new DataView(table.buffer);
+  let p = fib.getUint32(0x01A2, true);
+  while (table[p] === 1) p += 3 + td.getUint16(p + 1, true);
+  if (table[p] !== 2) throw new Error('อ่านโครงสร้างไฟล์ .doc นี้ไม่ได้ — เปิดใน Word แล้วบันทึกเป็น .docx');
+  const n = (td.getUint32(p + 1, true) - 4) / 12, cps = p + 5, pcds = cps + (n + 1) * 4;
+  let text = '';
+  for (let i = 0; i < n; i++) {
+    const count = td.getUint32(cps + (i + 1) * 4, true) - td.getUint32(cps + i * 4, true), fc = td.getUint32(pcds + i * 8 + 2, true);
+    const narrow = fc & 0x40000000, pos = narrow ? (fc & 0x3FFFFFFF) / 2 : fc;
+    text += new TextDecoder(narrow ? 'windows-1252' : 'utf-16le').decode(main.subarray(pos, pos + count * (narrow ? 1 : 2)));
+  }
+  return text.slice(0, fib.getUint32(0x4C, true))       // เฉพาะเนื้อหาหลัก ไม่เอาหัว/ท้ายกระดาษ
+    .replace(/\x13[^\x14\x15]*\x14?/g, '').replace(/\x15/g, '')   // โค้ดของลิงก์/ฟิลด์
+    .replace(/[\r\x07\x0b\x0c]/g, '\n').replace(/[\x00-\x08\x0e-\x1f]/g, '');
+}
+// ไฟล์ Word ดูจากเนื้อไฟล์ ไม่ดูนามสกุล (.docx ขึ้นต้นด้วย PK เพราะเป็น zip)
+async function wordFileToText(file) {
+  const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+  return head[0] === 0x50 && head[1] === 0x4B ? docxToText(file) : docToText(await file.arrayBuffer());
+}
+// ข้อความจากไฟล์ .docx: 1 ย่อหน้า = 1 บรรทัด
 async function docxToText(file) {
   const zip = await JSZip.loadAsync(await file.arrayBuffer());
   const part = zip.file('word/document.xml');
@@ -5212,10 +5271,9 @@ document.getElementById('arrestRecordFile').addEventListener('change', async e =
   e.target.value = '';
   if (!file) return;
   const msg = document.getElementById('arrestRecordMsg');
-  if (/\.doc$/i.test(file.name)) { msg.textContent = 'ไฟล์ .doc รุ่นเก่าอ่านไม่ได้ — เปิดใน Word แล้วบันทึกเป็น .docx ก่อน'; return; }
   msg.textContent = 'กำลังอ่านไฟล์...';
   try {
-    const text = /\.docx$/i.test(file.name) ? await docxToText(file)
+    const text = /\.docx?$/i.test(file.name) ? await wordFileToText(file)
       : await extractTextFromFile(file, p => { msg.textContent = `กำลังอ่านตัวอักษรจากรูป ${p}%...`; });
     if (!text.trim()) { msg.textContent = 'ไฟล์นี้ไม่มีตัวหนังสือให้อ่าน (น่าจะเป็นไฟล์สแกน) — ใช้ไฟล์ Word แทน'; return; }
     document.getElementById('arrestRecordText').value = text;
