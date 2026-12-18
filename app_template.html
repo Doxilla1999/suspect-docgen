@@ -970,17 +970,14 @@
         <h2>ข้อมูลสำหรับรายงานอำเภอ/อัยการ</h2>
         <p class="note" style="margin-top:0">ข้อมูลในพาแนลนี้แยกต่างหากจากฟิลด์เอกสารทั้ง 5 แบบด้านซ้ายทั้งหมด — มาจากบันทึกจับกุมโดยเฉพาะ ไม่เกี่ยวกัน</p>
 
-        <button type="button" class="btn btn-primary btn-sm" id="arrestRecordFileBtn">📎 แนบไฟล์บันทึกจับกุม (Word / PDF)</button>
-        <input type="file" id="arrestRecordFile" accept=".doc,.docx,.pdf,.txt,image/*" style="display:none">
+        <button type="button" class="btn btn-primary btn-sm" id="arrestRecordFileBtn">📎 แนบไฟล์บันทึกจับกุม (เลือกหลายไฟล์ได้)</button>
+        <input type="file" id="arrestRecordFile" multiple accept=".doc,.docx,.pdf,.txt,image/*" style="display:none">
         <p class="note" style="margin:6px 0">ไฟล์อ่านในเครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นเว็บ — หรือจะวางข้อความเองในช่องนี้ก็ได้</p>
         <textarea id="arrestRecordText" rows="3" placeholder="วางเนื้อหาบันทึกจับกุมทั้งก้อน ระบบจะพยายามดึงชื่อ/เลขบัตร/สถานที่/วันเวลาที่จับ/ข้อหาให้"></textarea>
         <button type="button" class="btn btn-ghost btn-sm" id="arrestRecordFillBtn" style="margin-top:8px">แยกข้อมูลกรอกให้อัตโนมัติ</button>
         <p class="note" id="arrestRecordMsg" style="margin-top:6px">วางบันทึกจับกุมทั้งก้อน ระบบจะดึงเท่าที่ทำได้ ควรตรวจสอบซ้ำก่อนใช้งานเสมอ</p>
 
         <div class="grid2" style="margin-top:10px">
-          <label class="f"><span>ชื่อผู้ถูกจับ</span><input id="dopaFirstName"></label>
-          <label class="f"><span>นามสกุล</span><input id="dopaLastName"></label>
-          <label class="f"><span>เลขบัตรประชาชน</span><input id="dopaIdNumber"></label>
           <label class="f"><span>สถานที่จับกุม</span><input id="dopaLocation"></label>
           <label class="f"><span>ตำบลที่จับ</span>
             <select id="arrestTambon"><option value="">— เลือกตำบล —</option></select>
@@ -990,7 +987,19 @@
           </label>
           <label class="f"><span>เวลาจับกุม</span><input id="dopaTime" placeholder="เช่น 14.30"></label>
         </div>
-        <label class="f"><span>ข้อหา/รายละเอียดหมายจับ</span><textarea id="dopaCharge"></textarea></label>
+        <p class="field-group-label" style="margin-top:14px">สถานที่ที่นำตัวไปควบคุม</p>
+        <div class="grid2">
+          <label class="f"><span>สถานที่</span><input id="dopaCustodyPlace" placeholder="เช่น สภ.นายายอาม"></label>
+          <label class="f"><span>ตำบล</span><select id="dopaCustodyTambon"></select></label>
+          <label class="f"><span>วันที่ (พ.ศ.)</span>
+            <div class="date3"><input id="dopaCustodyDate_day" type="number" min="1" max="31" placeholder="วัน"><select id="dopaCustodyDate_month"></select><input id="dopaCustodyDate_year" type="number" placeholder="พ.ศ."></div>
+          </label>
+          <label class="f"><span>เวลา</span><input id="dopaCustodyTime" placeholder="เช่น 15.00"></label>
+        </div>
+        <p class="field-group-label" style="margin-top:14px">ผู้ถูกจับ</p>
+        <input type="hidden" id="dopaPeople">
+        <div id="dopaPeopleList"></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="dopaAddPersonBtn" style="width:auto">+ เพิ่มคน</button>
 
         <p class="field-group-label" style="margin-top:16px">รายงานอำเภอ (DOPA)</p>
         <details class="m22-box">
@@ -1007,7 +1016,7 @@
           </div>
         </details>
         <button type="button" class="btn btn-ghost btn-sm" id="copyDopaBtn">คัดลอกข้อมูลสำหรับ DOPA</button>
-        <p class="note">คัดลอกแล้วไปกดปุ่มลอย "📋 กรอกจาก suspect-docgen" ตอนอยู่หน้าเว็บ arrest.dopa.go.th (ต้องติดตั้ง Tampermonkey ก่อน ดูวิธีตั้งค่าใน tampermonkey/README.md) — กรอกให้แค่ขั้นตอนที่ 1 "แจ้งการควบคุมตัว" เท่านั้น ยังไม่รองรับหน้าเพิ่มผู้ถูกควบคุมตัว</p>
+        <p class="note">คัดลอกแล้วไปกดปุ่มลอย "📋 กรอกจาก suspect-docgen" ตอนอยู่หน้าเว็บ arrest.dopa.go.th (ต้องติดตั้ง Tampermonkey ก่อน <a href="https://doxilla1999.github.io/suspect-docgen/tampermonkey/suspect-docgen-autofill.user.js" target="_blank" rel="noopener" style="color:#D9B166;font-weight:600">ติดตั้ง/อัปเดตสคริปต์</a> ให้เป็นรุ่น 1.4 ขึ้นไป) — คัดลอกครั้งเดียวใช้ได้ทั้ง 2 หน้า: หน้าแรก (สถานที่จับ) และหน้ารายชื่อผู้ถูกจับ ส่วนรูปต้องแนบเอง และระบบไม่กดบันทึกให้</p>
         <p class="msg" id="dopaMsg"></p>
 
         <p class="field-group-label" style="margin-top:16px">รายงานอัยการ</p>
@@ -1554,7 +1563,7 @@ const STATION_FIELDS = ['stationName','stationDistrict','docNumberPrefix','court
 const THAI_MONTHS = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const THAI_PROVINCES = ["กระบี่","กรุงเทพมหานคร","กาญจนบุรี","กาฬสินธุ์","กำแพงเพชร","ขอนแก่น","จันทบุรี","ฉะเชิงเทรา","ชลบุรี","ชัยนาท","ชัยภูมิ","ชุมพร","เชียงราย","เชียงใหม่","ตรัง","ตราด","ตาก","นครนายก","นครปฐม","นครพนม","นครราชสีมา","นครศรีธรรมราช","นครสวรรค์","นนทบุรี","นราธิวาส","น่าน","บึงกาฬ","บุรีรัมย์","ปทุมธานี","ประจวบคีรีขันธ์","ปราจีนบุรี","ปัตตานี","พระนครศรีอยุธยา","พะเยา","พังงา","พัทลุง","พิจิตร","พิษณุโลก","เพชรบุรี","เพชรบูรณ์","แพร่","ภูเก็ต","มหาสารคาม","มุกดาหาร","แม่ฮ่องสอน","ยโสธร","ยะลา","ร้อยเอ็ด","ระนอง","ระยอง","ราชบุรี","ลพบุรี","ลำปาง","ลำพูน","เลย","ศรีสะเกษ","สกลนคร","สงขลา","สตูล","สมุทรปราการ","สมุทรสงคราม","สมุทรสาคร","สระแก้ว","สระบุรี","สิงห์บุรี","สุโขทัย","สุพรรณบุรี","สุราษฎร์ธานี","สุรินทร์","หนองคาย","หนองบัวลำภู","อ่างทอง","อำนาจเจริญ","อุดรธานี","อุตรดิตถ์","อุทัยธานี","อุบลราชธานี"];
 function v(id) { const el = document.getElementById(id); return el ? (el.value || '').trim() : ''; }
-const DATE_FIELDS = ['dobDate', 'warrantDate', 'issueDate', 'testDate', 'appointmentDate', 'dopaDate', 'olrReportDate'];
+const DATE_FIELDS = ['dobDate', 'warrantDate', 'issueDate', 'testDate', 'appointmentDate', 'dopaDate', 'dopaCustodyDate', 'olrReportDate'];
 function initDateSelects() {
   DATE_FIELDS.forEach(prefix => {
     const sel = document.getElementById(prefix + '_month');
@@ -2217,7 +2226,7 @@ document.getElementById('genQueueBtn').addEventListener('click', async () => {
 const DATE_PART_IDS = DATE_FIELDS.flatMap(p => [p + '_day', p + '_month', p + '_year']);
 const CHECKBOX_IDS = ['pb1', 'pb2', 'pb3', 'pb4'];
 // ค่าเริ่มต้นตอนล้างฟอร์ม (ช่องอื่นว่าง) — ช่องกลุ่มต่างด้าวไม่มีในเคสที่บันทึกไว้ก่อนหน้านี้ จึงใช้ค่านี้ตอนเปิดเคสเก่าด้วย
-const FIELD_DEFAULTS = { personType: 'thai', foreignDoc: 'none', nationality: 'ไทย', ethnicity: 'ไทย', religion: 'พุทธ', addrProvince: 'จันทบุรี' };
+const FIELD_DEFAULTS = { personType: 'thai', foreignDoc: 'none', nationality: 'ไทย', ethnicity: 'ไทย', religion: 'พุทธ', addrProvince: 'จันทบุรี', dopaCustodyTambon: 'นายายอาม' };
 const FOREIGN_FIELD_IDS = ['personType', 'nameEn', 'foreignDoc'];
 const ALL_FIELD_IDS = [...FOREIGN_FIELD_IDS, 'title','firstName','lastName','nickname','alias','age','nationality','ethnicity','religion',
   'idNumber','phone','occupation','income','education','currentAddress','parents','spouse','spouseAddress',
@@ -2231,7 +2240,7 @@ const ALL_FIELD_IDS = [...FOREIGN_FIELD_IDS, 'title','firstName','lastName','nic
   'otherNotes','appointmentTime','appointmentPlace',
   'phoneBrand','phoneModel','phoneColor','phoneImei1','phoneImei2','recordPlace','sim1Number','sim1Network',
   'sim2Number','sim2Network','officer1Rank','officer1Name','officer1Position','officer1SignerPosition',
-  'arrestTambon','dopaFirstName','dopaLastName','dopaIdNumber','dopaLocation','dopaTime','dopaCharge', ...DATE_PART_IDS];
+  'arrestTambon','dopaLocation','dopaTime','dopaCustodyPlace','dopaCustodyTambon','dopaCustodyTime','dopaPeople', ...DATE_PART_IDS];
 const PERSON_ONLY_FIELD_IDS = [...FOREIGN_FIELD_IDS, 'title', 'firstName', 'lastName', 'nickname', 'alias', 'age', 'nationality', 'ethnicity', 'religion',
   'idNumber', 'phone', 'occupation', 'income', 'education', 'idIssueAmphoe', 'idIssueProvince',
   'currentAddress', 'parents', 'spouse', 'spouseAddress', 'friends', 'hangouts', 'knownBy',
@@ -2280,6 +2289,13 @@ function applyFormSnapshot(snap) {
     if (OFFICER_FIELD_IDS.includes(id) && !String(snap[id]).trim()) return;
     el.value = snap[id];
   });
+  // เคสที่บันทึกก่อนมีรายชื่อหลายคน: ชื่อ/เลขบัตร/ข้อหาของรายงานอำเภอเคยเป็นช่องเดี่ยว
+  if (snap.dopaPeople === undefined) {
+    ['dopaCustodyPlace', 'dopaCustodyTime', 'dopaCustodyDate_day', 'dopaCustodyDate_month', 'dopaCustodyDate_year'].forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('dopaPeople').value = snap.dopaFirstName || snap.dopaLastName ? JSON.stringify([{ title: snap.title || '', fname: snap.dopaFirstName, lname: snap.dopaLastName,
+      idType: snap.dopaIdNumber ? '1' : '', idNumber: snap.dopaIdNumber || '', charge: snap.dopaCharge || '' }]) : '';
+  }
+  loadDopaPeople();
   CHECKBOX_IDS.forEach(id => { document.getElementById(id).checked = !!snap[id]; });
   document.querySelectorAll('.doc-select').forEach(c => c.checked = (snap.selectedDocs || []).includes(c.value));
   clearSuspectRows();
@@ -2293,6 +2309,7 @@ function applyFormSnapshot(snap) {
 const OFFICER_FIELD_IDS = ['officer1Rank', 'officer1Name', 'officer1Position', 'officer1SignerPosition', 'officer1CardType', 'cardNoPpst', 'cardNoGov'];
 function clearForm() {
   ALL_FIELD_IDS.forEach(id => { const el = document.getElementById(id); if (el && !STATION_FIELDS.includes(id) && !OFFICER_FIELD_IDS.includes(id)) el.value = FIELD_DEFAULTS[id] || ''; });
+  loadDopaPeople();
   CHECKBOX_IDS.forEach(id => { document.getElementById(id).checked = false; });
   document.querySelectorAll('.doc-select').forEach(c => c.checked = false);
   clearSuspectRows();
@@ -2453,8 +2470,11 @@ function scheduleStationSave() {
 const ARREST_TAMBONS = ["นายายอาม", "วังโตนด", "กระแจะ", "สนามไชย", "ช้างข้าม", "วังใหม่"];
 const GAS_WEBAPP_URL = '';
 function initArrestTambonSelect() {
-  const sel = document.getElementById('arrestTambon');
-  sel.innerHTML = '<option value="">— เลือกตำบล —</option>' + ARREST_TAMBONS.map(t => `<option value="${t}">${t}</option>`).join('');
+  ['arrestTambon', 'dopaCustodyTambon'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '<option value="">— เลือกตำบล —</option>' + ARREST_TAMBONS.map(t => `<option value="${t}">${t}</option>`).join('');
+    sel.value = FIELD_DEFAULTS[id] || '';
+  });
 }
 async function saveArrestRecord() {
   const msg = document.getElementById('arrestSaveMsg');
@@ -5135,67 +5155,169 @@ document.getElementById('downloadBlurBtn').addEventListener('click', () => {
   link.click();
 });
 
+// ---- อ่านบันทึกจับกุม → รายงานอำเภอ ----
 // ส่วน "จับกุมตัว … พร้อมด้วยของกลาง/โดยกล่าวหาว่า" = ตัวผู้ถูกจับเท่านั้น (พฤติการณ์มีชื่อ/เลขบัตรของคนอื่น เช่น คนขับรถ พยาน)
 function arrestedSection(text) {
   return (text.match(/จับกุมตัว([\s\S]*?)(?=พร้อมด้วยของกลาง|พร้อมของกลาง|โดยกล่าวหาว่า)/) || [])[1];
 }
+// บันทึกจริงพิมพ์เลขไทยปนอารบิกในคำเดียวกันได้ เช่น "07.๐๐"
+function arabicDigits(s) { return s.replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)).replace(/\u00a0/g, ' '); }
+function splitThaiAddress(s) {
+  const pick = re => (s.match(re) || [])[1] || '';
+  return {
+    addr: s.replace(/\s*(?:ตำบล|แขวง|ต\.).*$/, '').replace(/(^|\s)ม[ .]*(?=\d)/, '$1ม.').trim(),
+    tambon: pick(/(?:ตำบล|แขวง|ต\.)\s*([ก-๙]+)/), amphoe: pick(/(?:อำเภอ|เขต|อ\.)\s*([ก-๙]+)/), province: pick(/(?:จังหวัด|จว\.|จ\.)\s*([ก-๙]+)/)
+  };
+}
+// 1 คน = ตั้งแต่คำนำหน้าชื่อถึงคำนำหน้าชื่อคนถัดไป ("นายายอาม"/"นายอำเภอ" ไม่ใช่ชื่อคน)
+function parseArrestedPeople(section) {
+  const start = /(?:[A-Za-z][A-Za-z.' -]*\(\s*)?(?<![ก-๙])(?<![ก-๙]\.)(?:นางสาว|นาง|นาย|น\.ส\.)\s*(?!อำเภอ)[เ-ไ]?[ก-ฮ]|(?<![A-Za-z(])(?:Mrs?|Ms|Miss)\b\.?\s*[A-Za-z]/g;
+  const at = [...section.matchAll(start)].map(m => m.index);
+  return at.map((from, i) => {
+    const t = section.slice(from, at[i + 1]);
+    const en = ((t.match(/^([A-Za-z][A-Za-z.' -]*)\(/) || t.match(/^[^()\n]*\(\s*([A-Za-z][A-Za-z.' -]*)\)/) || t.match(/^([A-Za-z][A-Za-z.' -]*)/) || [])[1] || '').trim();
+    const stop = '(?!อายุ|สัญชาติ|เชื้อชาติ|หมายเลข|เลข|ที่อยู่|อยู่|บัตร|หนังสือ|ไม่|หรือ|เกิด|ตาม|พร้อม)';
+    const th = t.match(new RegExp(`(นางสาว|นาง|นาย|น\\.ส\\.)[ \\t]*([ก-๙]+?)(?:[ \\t]*หรือ[ \\t]*[ก-๙A-Za-z]+)?((?:[ \\t]+${stop}[ก-๙]+)*)(?:[ \\t]*หรือ[ \\t]*[ก-๙A-Za-z]+)?(?=[\\s(),]|$)`));
+    const enWords = en.replace(EN_TITLE_RE, '').split(/\s+/).filter(Boolean);
+    const withEn = (a, b) => a && b ? `${a} (${b})` : a || b;
+    const p = {
+      title: th ? th[1].replace('น.ส.', 'นางสาว') : /^Mrs\b/i.test(en) ? 'นาง' : /^(?:Ms|Miss)\b/i.test(en) ? 'นางสาว' : 'นาย',
+      fname: withEn(th ? th[2] : '', enWords[0]), lname: withEn(th ? th[3].trim().replace(/\s+/g, ' ') : '', enWords.slice(1).join(' ')),
+      age: (t.match(/อายุ\s*(\d{1,3})/) || [])[1] || '', idType: '', idNumber: '', tel: (t.match(/(?:โทร|เบอร์)[^\d\n]{0,20}(0[\d -]{8,11}\d)/) || [])[1] || '',
+      addr: '', tambon: '', amphoe: '', province: ''
+    };
+    const id = t.match(/(?:\d[ -]?){12}\d/);
+    const pass = t.match(/(?:หนังสือเดินทาง|พาสปอร์ต|passport)\s*(?:เลขที่|หมายเลข|no\.?)?\s*[:：]?\s*([A-Z]{0,3}\d{5,10})/i);
+    if (id) { p.idNumber = id[0].replace(/\D/g, ''); p.idType = /(?:ไม่มีสัญชาติไทย|คนต่างด้าว)[^\d]*$/.test(t.slice(0, id.index)) ? '3' : '1'; }
+    else if (pass) { p.idNumber = pass[1].toUpperCase(); p.idType = '2'; }
+    const addr = t.match(/(?:ที่อยู่|ภูมิลำเนา|อยู่ที่|อยู่(?=บ้านเลขที่))(?:ปัจจุบัน)?\s*([^\n]+)/);
+    if (addr) Object.assign(p, splitThaiAddress(addr[1]));
+    p.display = t.split(/\n|อยู่|หมายเลข|เลข/)[0].replace(/^\s+|\s+$/g, '');
+    return p;
+  });
+}
 function parseArrestRecordText(raw) {
   const filled = {};
-  // บันทึกจริงพิมพ์เลขไทยปนอารบิกในคำเดียวกันได้ เช่น "07.๐๐"
-  const text = raw.replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)).replace(/\u00a0/g, ' ');
+  const text = arabicDigits(raw);
   const section = arrestedSection(text);
-  const who = section === undefined ? text : section;
-  const nameMatch = text.match(/จับกุมตัว\s*(?:\d{1,2}\s*[.)]\s*)?(?:[A-Za-z][A-Za-z.' -]*\(\s*)?(นางสาว|นาง|นาย)\s*([ก-๙A-Za-z]+?)(?:\s?หรือ\s?([ก-๙A-Za-z]+))?\s+([ก-๙A-Za-z]+)/);
-  if (nameMatch) { filled.dopaFirstName = nameMatch[2]; filled.dopaLastName = nameMatch[4]; }
-  const idMatch = who.match(/เลข(?:บัตร)?ประจำตัว(?:ประชาชน)?\s*([0-9][0-9 -]{10,17}[0-9])/) || who.match(/\b(\d{13})\b/);
-  if (idMatch && idMatch[1].replace(/\D/g, '').length === 13) filled.dopaIdNumber = idMatch[1].replace(/\s+/g, '');
+  const people = parseArrestedPeople(section !== undefined ? section : (text.match(/จับกุมตัว([^\n]*\n?[^\n]*)/) || [])[1] || '');
   const locMatch = text.match(/สถานที่จับกุม\s+([^\n]+)/);
   if (locMatch) {
-    const fullLoc = locMatch[1].split('วัน/เดือน/ปี')[0].trim();  // ไฟล์ PDF ไม่มีการขึ้นบรรทัด
-    const tMatch = fullLoc.match(/(?:ตำบล|ต\.)\s*([ก-๙]+)/);
-    if (tMatch) {
-      const found = ARREST_TAMBONS.find(t => tMatch[1].startsWith(t) || t.startsWith(tMatch[1]));
-      if (found) filled.arrestTambon = found;
-    }
-    // ตัดส่วน ตำบล/อำเภอ/จังหวัด (รวมตัวย่อ ต./อ./จ.) ออก เหลือแค่ที่อยู่/บริเวณ+หมู่ เพราะ ต./อ./จ. กรอกผ่าน dropdown แยกอยู่แล้ว
-    filled.dopaLocation = fullLoc.replace(/\s*(?:ตำบล|ต\.).*$/, '').replace(/(^|\s)ม[ .]*(?=\d)/, '$1ม.').trim();
+    const loc = splitThaiAddress(locMatch[1].split('วัน/เดือน/ปี')[0].trim());  // ไฟล์ PDF ไม่มีการขึ้นบรรทัด
+    const found = loc.tambon && ARREST_TAMBONS.find(t => loc.tambon.startsWith(t) || t.startsWith(loc.tambon));
+    if (found) filled.arrestTambon = found;
+    if (loc.addr) filled.dopaLocation = loc.addr;
   }
-  const dtMatch = text.match(/ที่จับ\s+(\d{1,2})\s+([ก-๙]+)\s+(\d{4})\s*เวลา\s*(\d{1,2}\s*[.:]\s*\d{2})/);
-  if (dtMatch) {
-    const monthIdx = THAI_MONTHS.indexOf(dtMatch[2]);
-    if (monthIdx >= 0) {
-      filled.dopaDate_day = dtMatch[1];
-      filled.dopaDate_month = String(monthIdx);
-      filled.dopaDate_year = dtMatch[3];
-      filled.dopaTime = dtMatch[4].replace(/\s/g, '');
-    }
+  const putDate = (m, prefix, timeId) => {
+    const monthIdx = m ? THAI_MONTHS.indexOf(m[2]) : -1;
+    if (monthIdx < 0) return;
+    Object.assign(filled, { [prefix + '_day']: m[1], [prefix + '_month']: String(monthIdx), [prefix + '_year']: m[3], [timeId]: m[4].replace(/\s/g, '') });
+  };
+  const DATE_TIME = '(\\d{1,2})\\s+([ก-๙]+)\\s+(\\d{4})\\s*เวลา\\s*(\\d{1,2}\\s*[.:]\\s*\\d{2})';
+  putDate(text.match(new RegExp('ที่จับ\\s+' + DATE_TIME)), 'dopaDate', 'dopaTime');
+  // "…มาส่งพนักงานสอบสวน สภ.… ใน วันที่ 18 ธันวาคม 2569 เวลา 15.00 น." = ที่ที่นำตัวไปควบคุม
+  const custody = text.match(/ส่งพนักงานสอบสวน\s*((?:สภ|สน)\.\s*[ก-๙]+)([^\n]{0,80})/);
+  if (custody) {
+    filled.dopaCustodyPlace = custody[1].replace(/\.\s+/, '.');
+    putDate(custody[2].match(new RegExp(DATE_TIME)), 'dopaCustodyDate', 'dopaCustodyTime');
   }
-  const chargeMatch = text.match(/โดยกล่าวหาว่า\s+([\s\S]+?)(?=\n\s*\n|\s*พฤติการณ์|$)/);
-  if (chargeMatch) filled.dopaCharge = chargeMatch[1].trim();
-  return filled;
+  const charge = ((text.match(/โดยกล่าวหาว่า\s+([\s\S]+?)(?=\n\s*\n|\s*พฤติการณ์|$)/) || [])[1] || '').trim().replace(/^["“”]([^"“”]*)["“”]$/, '$1');
+  const full = ((text.match(/พฤติการณ์(?:การจับกุม|ในการจับกุม|แห่งการจับกุม)?\s*([\s\S]+?)(?=วัน\/เดือน\/ปี\s*ที่เกิดเหตุ|เจ้าพนักงานผู้จับได้แจ้งสิทธิ|$)/) || [])[1] || '')
+    .replace(/(?:หมาย)?เลข(?:บัตร)?ประจำตัว(?:ประชาชน)?\s*(?:\d[ -]?){12}\d/g, '').replace(/[ \t]+/g, ' ').trim();  // เลขบัตรของคนอื่นในพฤติการณ์ไม่ส่งต่อ
+  const recorded = /ได้ทำการบันทึกภาพและเสียง/.test(text) && /ไม่มีเหตุสุดวิสัย/.test(text);
+  people.forEach(p => {
+    p.charge = charge;
+    p.full = full;
+    p.recorded = recorded;
+    const when = filled.dopaDate_day ? `เมื่อวันที่ ${filled.dopaDate_day} ${THAI_MONTHS[filled.dopaDate_month]} ${filled.dopaDate_year} เวลา ${filled.dopaTime} น. ` : '';
+    const where = locMatch ? `ได้ที่ ${locMatch[1].split('วัน/เดือน/ปี')[0].trim()} ` : '';
+    p.behavior = p.brief = `${when}เจ้าหน้าที่ตำรวจ ${stationShortName()} พร้อมพวก ได้ร่วมกันจับกุม ${p.display} ${where}${charge ? `แจ้งข้อกล่าวหาว่า "${charge}" ` : ''}แล้วนำตัวส่งพนักงานสอบสวน ${filled.dopaCustodyPlace || stationShortName()} เพื่อดำเนินคดีตามกฎหมาย`;
+  });
+  return { filled, people };
 }
-const DOPA_FIELD_LABELS = {
-  dopaFirstName: 'ชื่อ', dopaLastName: 'นามสกุล', dopaIdNumber: 'เลขบัตรประชาชน', dopaLocation: 'สถานที่จับกุม', arrestTambon: 'ตำบลที่จับ',
-  dopaDate_day: 'วันที่จับ', dopaDate_month: '', dopaDate_year: '', dopaTime: 'เวลาจับ', dopaCharge: 'ข้อหา'
+const DOPA_PLACE_LABELS = {
+  dopaLocation: 'สถานที่จับกุม', arrestTambon: 'ตำบลที่จับ', dopaDate_day: 'วันที่จับ', dopaDate_month: '', dopaDate_year: '', dopaTime: 'เวลาจับ',
+  dopaCustodyPlace: 'ที่ควบคุมตัว', dopaCustodyDate_day: 'วันที่ควบคุมตัว', dopaCustodyDate_month: '', dopaCustodyDate_year: '', dopaCustodyTime: 'เวลาควบคุมตัว'
 };
-function fillFromArrestRecord(text) {
-  const filled = parseArrestRecordText(text);
+// รายชื่อผู้ถูกจับเก็บเป็น JSON ในช่องซ่อน dopaPeople เพื่อให้บันทึก/เปิดเคสได้เหมือนช่องอื่น
+let dopaPeople = [];
+const DOPA_ID_TYPES = [['', 'ไม่มีเอกสาร'], ['1', 'เลขบัตรประชาชน'], ['2', 'หนังสือเดินทาง'], ['3', 'บัตรคนต่างด้าว'], ['4', 'เอกสารอื่น']];
+function saveDopaPeople() { document.getElementById('dopaPeople').value = dopaPeople.length ? JSON.stringify(dopaPeople) : ''; }
+function loadDopaPeople() {
+  try { dopaPeople = JSON.parse(v('dopaPeople') || '[]'); } catch (e) { dopaPeople = []; }
+  renderDopaPeople();
+}
+function renderDopaPeople() {
+  const box = document.getElementById('dopaPeopleList');
+  box.innerHTML = dopaPeople.length ? '' : '<p class="note">ยังไม่มีรายชื่อ — แนบไฟล์บันทึกจับกุม หรือกด "+ เพิ่มคน"</p>';
+  dopaPeople.forEach((p, i) => {
+    const d = document.createElement('details');
+    d.className = 'm22-box dopa-person';
+    d.open = dopaPeople.length === 1;
+    const f = (k, label) => `<label class="f"><span>${label}</span><input data-k="${k}"></label>`;
+    d.innerHTML = `<summary></summary><div class="grid3">${f('title', 'คำนำหน้า')}${f('fname', 'ชื่อ')}${f('lname', 'นามสกุล')}${f('age', 'อายุ')}
+      <label class="f"><span>เอกสารประจำตัว</span><select data-k="idType">${DOPA_ID_TYPES.map(([val, t]) => `<option value="${val}">${t}</option>`).join('')}</select></label>${f('idNumber', 'เลขที่เอกสาร')}
+      ${f('tel', 'โทรศัพท์')}${f('addr', 'ที่อยู่ (บ้านเลขที่ หมู่ ถนน)')}${f('tambon', 'ตำบล')}${f('amphoe', 'อำเภอ')}${f('province', 'จังหวัด')}</div>
+      <label class="f"><span>ข้อหา</span><textarea data-k="charge" rows="2"></textarea></label>
+      <label class="f"><span>พฤติการณ์โดยย่อ</span><textarea data-k="behavior" rows="4"></textarea></label>
+      <div><button type="button" class="btn btn-ghost btn-sm dp-swap" style="width:auto">ใช้พฤติการณ์เต็มจากบันทึก</button> <button type="button" class="btn btn-ghost btn-sm dp-del" style="width:auto">ลบคนนี้</button></div>`;
+    const title = () => { d.querySelector('summary').textContent = `${i + 1}. ${p.title || ''}${p.fname || '(ยังไม่มีชื่อ)'} ${p.lname || ''}`; };
+    title();
+    d.querySelectorAll('[data-k]').forEach(el => {
+      el.value = p[el.dataset.k] || '';
+      el.addEventListener('input', () => { p[el.dataset.k] = el.value.trim(); title(); saveDopaPeople(); });
+    });
+    const swap = d.querySelector('.dp-swap'), ta = d.querySelector('[data-k="behavior"]');
+    const label = () => { swap.style.display = p.full ? '' : 'none'; swap.textContent = p.behavior === p.full ? 'กลับไปใช้แบบย่อ' : 'ใช้พฤติการณ์เต็มจากบันทึก'; };
+    label();
+    ta.addEventListener('input', label);
+    swap.addEventListener('click', () => { p.behavior = ta.value = p.behavior === p.full ? p.brief : p.full; label(); saveDopaPeople(); });
+    d.querySelector('.dp-del').addEventListener('click', () => { dopaPeople.splice(i, 1); saveDopaPeople(); renderDopaPeople(); });
+    box.appendChild(d);
+  });
+}
+document.getElementById('dopaAddPersonBtn').addEventListener('click', () => {
+  // คนเพิ่มเองในเหตุเดียวกัน ข้อหามักเหมือนคนแรก
+  dopaPeople.push({ title: 'นาย', charge: dopaPeople[0] ? dopaPeople[0].charge : '' });
+  saveDopaPeople();
+  renderDopaPeople();
+  document.getElementById('dopaPeopleList').lastElementChild.open = true;
+});
+function dopaWarnings() {
+  const out = [];
+  const a = isoDateTimeFromThai('dopaDate_day', 'dopaDate_month', 'dopaDate_year', v('dopaTime'));
+  const c = isoDateTimeFromThai('dopaCustodyDate_day', 'dopaCustodyDate_month', 'dopaCustodyDate_year', v('dopaCustodyTime'));
+  if (a && c && c < a) out.push('วันเวลาที่นำตัวไปควบคุมอยู่ก่อนวันเวลาที่จับ');
+  return out;
+}
+const RECORD_SEPARATOR = '\n========== ไฟล์ถัดไป ==========\n';
+// records = [{ name, text }] — แนบหลายไฟล์ = ผู้ถูกจับหลายคนในเหตุเดียวกัน (เว็บอำเภอแจ้ง 1 ครั้งมีสถานที่/เวลาเดียว)
+function fillFromArrestRecords(records) {
   const msg = document.getElementById('arrestRecordMsg');
-  if (!Object.keys(filled).length) {
+  const got = records.map(r => ({ name: r.name, ...parseArrestRecordText(r.text) }));
+  const useful = got.filter(g => g.people.length || Object.keys(g.filled).length);
+  if (!useful.length) {
     msg.textContent = 'ไม่พบรูปแบบที่จดจำได้ในข้อความนี้ กรอกเองในช่องด้านล่างแทนได้ (ช่องด้านล่างยังเป็นข้อมูลเดิม ไม่ได้เปลี่ยน)';
     return;
   }
-  // ล้างของคนก่อนหน้า — คนที่ไม่มีเลขบัตรต้องไม่ได้เลขบัตรของคนเก่าค้างไปลงเว็บอำเภอ
-  Object.keys(DOPA_FIELD_LABELS).forEach(id => { document.getElementById(id).value = ''; });
-  applyQuickFill(filled);
-  const names = ids => ids.map(id => DOPA_FIELD_LABELS[id]).filter(Boolean).join(', ');
-  const missing = names(Object.keys(DOPA_FIELD_LABELS).filter(id => !filled[id]));
-  const people = ((arrestedSection(text) || '').match(/อายุ\s*[0-9๐-๙]+\s*ปี/g) || []).length;
-  msg.textContent = `กรอกให้แล้ว: ${names(Object.keys(DOPA_FIELD_LABELS).filter(id => filled[id]))}` +
-    (missing ? ` · ไม่พบในบันทึก: ${missing}` : '') +
-    (people > 1 ? ` · ⚠️ บันทึกนี้มีผู้ถูกจับ ${people} คน กรอกให้เฉพาะคนแรก` : '') + ' — ตรวจทุกช่องก่อนคัดลอก';
+  const base = useful[0].filled;
+  // ล้างของเดิมทั้งหมดก่อน กันข้อมูลคนก่อนหน้าค้างไปลงเว็บอำเภอ
+  Object.keys(DOPA_PLACE_LABELS).forEach(id => { document.getElementById(id).value = base[id] || ''; });
+  dopaPeople = useful.flatMap(g => g.people);
+  saveDopaPeople();
+  renderDopaPeople();
+  const warn = dopaWarnings();
+  useful.slice(1).forEach(g => {
+    const diff = Object.keys(DOPA_PLACE_LABELS).filter(id => (g.filled[id] || '') !== (base[id] || '')).map(id => DOPA_PLACE_LABELS[id] || 'วันที่');
+    if (diff.length) warn.push(`${g.name}: ${[...new Set(diff)].join(', ')} ไม่ตรงกับ ${useful[0].name} (ใช้ของไฟล์แรก)`);
+  });
+  got.filter(g => !g.people.length).forEach(g => warn.push(`${g.name}: อ่านชื่อผู้ถูกจับไม่ได้ เพิ่มเอง`));
+  const missing = Object.keys(DOPA_PLACE_LABELS).filter(id => !base[id]).map(id => DOPA_PLACE_LABELS[id]).filter(Boolean);
+  msg.textContent = `อ่านได้ ${dopaPeople.length} คน: ${dopaPeople.map(p => `${p.title}${p.fname}`).join(', ')}` +
+    (missing.length ? ` · ไม่พบในบันทึก: ${missing.join(', ')}` : '') + warn.map(w => ` · ⚠️ ${w}`).join('') + ' — ตรวจทุกช่องก่อนคัดลอก';
 }
-document.getElementById('arrestRecordFillBtn').addEventListener('click', () => fillFromArrestRecord(document.getElementById('arrestRecordText').value));
+document.getElementById('arrestRecordFillBtn').addEventListener('click', () =>
+  fillFromArrestRecords(document.getElementById('arrestRecordText').value.split(RECORD_SEPARATOR.trim()).map((text, i) => ({ name: `บันทึกที่ ${i + 1}`, text }))));
 // ข้อความจากไฟล์ Word รุ่นเก่า (.doc 97–2003): เปิดกล่อง OLE → หา stream WordDocument + 0Table/1Table → ต่อข้อความตาม piece table
 function docToText(buffer) {
   const dv = new DataView(buffer), u8 = new Uint8Array(buffer);
@@ -5267,18 +5389,25 @@ async function docxToText(file) {
 }
 document.getElementById('arrestRecordFileBtn').addEventListener('click', () => document.getElementById('arrestRecordFile').click());
 document.getElementById('arrestRecordFile').addEventListener('change', async e => {
-  const file = e.target.files[0];
+  const files = [...e.target.files];
   e.target.value = '';
-  if (!file) return;
+  if (!files.length) return;
   const msg = document.getElementById('arrestRecordMsg');
-  msg.textContent = 'กำลังอ่านไฟล์...';
-  try {
-    const text = /\.docx?$/i.test(file.name) ? await wordFileToText(file)
-      : await extractTextFromFile(file, p => { msg.textContent = `กำลังอ่านตัวอักษรจากรูป ${p}%...`; });
-    if (!text.trim()) { msg.textContent = 'ไฟล์นี้ไม่มีตัวหนังสือให้อ่าน (น่าจะเป็นไฟล์สแกน) — ใช้ไฟล์ Word แทน'; return; }
-    document.getElementById('arrestRecordText').value = text;
-    fillFromArrestRecord(text);
-  } catch (err) { msg.textContent = 'อ่านไฟล์ไม่สำเร็จ: ' + (err.message || err); }
+  const records = [], failed = [];
+  for (const file of files) {
+    msg.textContent = `กำลังอ่าน ${file.name}...`;
+    try {
+      const text = /\.docx?$/i.test(file.name) ? await wordFileToText(file)
+        : await extractTextFromFile(file, p => { msg.textContent = `กำลังอ่านตัวอักษรจากรูป ${file.name} ${p}%...`; });
+      if (!text.trim()) throw new Error('ไม่มีตัวหนังสือให้อ่าน (น่าจะเป็นไฟล์สแกน) — ใช้ไฟล์ Word แทน');
+      records.push({ name: file.name, text });
+    } catch (err) { failed.push(`${file.name}: ${err.message || err}`); }
+  }
+  if (records.length) {
+    document.getElementById('arrestRecordText').value = records.map(r => r.text).join(RECORD_SEPARATOR);
+    fillFromArrestRecords(records);
+  } else msg.textContent = '';
+  if (failed.length) msg.textContent += ` ⚠️ อ่านไม่ได้ ${failed.length} ไฟล์ — ${failed.join(' / ')}`;
 });
 
 // เจ้าหน้าที่ผู้รับผิดชอบ ม.22: เลขบัตร/เบอร์โทรจริงของเจ้าหน้าที่ — เก็บในเครื่องนี้แยกตามบัญชีเท่านั้น
@@ -5529,10 +5658,12 @@ document.getElementById('copyDopaBtn').addEventListener('click', async () => {
     province_name: 'จันทบุรี',
     amphoe_name: 'นายายอาม',
     tambon_name: v('arrestTambon'),
-    suspect_first_name: v('dopaFirstName'),
-    suspect_last_name: v('dopaLastName'),
-    suspect_id_number: v('dopaIdNumber'),
-    charge: v('dopaCharge')
+    // หน้าถัดไป ("บันทึกการแจ้งการควบคุมตัว"): ที่ควบคุมตัว + ผู้ถูกจับทุกคน — คัดลอกครั้งเดียวใช้ได้ทั้งสองหน้า
+    custody: {
+      date: isoDateTimeFromThai('dopaCustodyDate_day', 'dopaCustodyDate_month', 'dopaCustodyDate_year', v('dopaCustodyTime')),
+      place: v('dopaCustodyPlace') || stationShortName(), province: 'จันทบุรี', amphoe: 'นายายอาม', tambon: v('dopaCustodyTambon')
+    },
+    detainees: dopaPeople.map(({ full, brief, display, ...p }) => p)
   };
   const m22 = readM22Officer();
   if (m22.pid && m22.fname) payload.responsible_officer = m22;

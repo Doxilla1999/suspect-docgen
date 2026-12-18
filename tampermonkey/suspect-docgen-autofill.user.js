@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         suspect-docgen auto-fill (DOPA + e-Saraban)
 // @namespace    suspect-docgen
-// @version      1.3
+// @version      1.4
 // @description  กรอกข้อมูลอัตโนมัติจากเว็บแอป suspect-docgen ลงเว็บ arrest.dopa.go.th และ saraban.police.go.th (ไม่กดบันทึก/ส่งให้)
 // @match        https://arrest.dopa.go.th/*
 // @match        https://saraban.police.go.th/saraban/*
@@ -104,11 +104,118 @@
     alert(msg);
   }
 
-  // ---------- หน้า update_place/ ("เพิ่มผู้ถูกควบคุมตัว" — ขั้นตอนที่ 2) ----------
-  // ยังไม่ได้ทำ — ต้องได้ตัวอย่างหน้านี้จริงมาดูโครงสร้างฟอร์มก่อน (fname[]/lname[]/accusation[]/behavior[] ฯลฯ
-  // เป็น field ที่เพิ่มแบบ dynamic ต่อคน ไม่มี id ตายตัว ต้องดูของจริงถึงจะกรอกให้ถูกต้องปลอดภัย)
+  // ---------- หน้า "บันทึกการแจ้งการควบคุมตัว" (ขั้นตอนที่ 2 — ต่อจากกด "เพิ่มสถานที่") ----------
+  // URL ยังอยู่ใต้ /detainee/ เหมือนหน้าแรก จึงดูจากฟอร์มแทน: มี caught_date (สถานที่จับจากหน้าแรก) + รายชื่อ fname[]
+  function isDopaStep2() {
+    return !!document.getElementById('caught_date') && document.getElementsByName('fname[]').length > 0;
+  }
+
+  // ตั้งค่าให้ element ตรง ๆ (ช่องของคนที่ 2 เป็นต้นไปไม่มี id) — ค่าว่างก็ตั้งให้ เพื่อไม่ให้ข้อมูลจากการกดครั้งก่อนค้าง
+  function setEl(el, val) {
+    if (!el) return;
+    const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, val || '');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  async function waitFor(fn, timeoutMs) {
+    const end = Date.now() + timeoutMs;
+    for (;;) {
+      const r = fn();
+      if (r) return r;
+      if (Date.now() > end) return null;
+      await new Promise(res => setTimeout(res, 100));
+    }
+  }
+
+  // จังหวัด → อำเภอ → ตำบล: หน้าเว็บโหลดรายการถัดไปมาแทน <select> ทั้งตัวในกล่อง id นั้น ต้องรอทีละชั้น
+  async function cascade(boxIds, names) {
+    for (let n = 0; n < boxIds.length; n++) {
+      if (!names[n]) return true;   // ไม่มีข้อมูล = ปล่อยให้เลือกเอง ไม่ถือว่าพลาด
+      const find = () => {
+        const sel = document.querySelector('#' + boxIds[n] + ' select');
+        if (!sel) return null;
+        const opt = [...sel.options].find(o => o.textContent.trim() === names[n]);
+        return opt && { sel, opt };
+      };
+      const hit = await waitFor(find, 5000);
+      if (!hit) return false;
+      const below = boxIds[n + 1] && document.querySelector('#' + boxIds[n + 1] + ' select');
+      hit.sel.value = hit.opt.value;
+      hit.sel.dispatchEvent(new Event('change', { bubbles: true }));
+      // รอให้รายการชั้นล่างถูกเปลี่ยนเป็นของใหม่ก่อน กันไปเลือกจากรายการเก่า
+      if (below && names[n + 1]) await waitFor(() => document.querySelector('#' + boxIds[n + 1] + ' select') !== below, 5000);
+    }
+    return true;
+  }
+
+  function pickRadio(scope, namePrefix, value) {
+    const r = [...scope.querySelectorAll('input[type=radio]')].find(x => x.name.startsWith(namePrefix) && x.value === value);
+    if (!r) return;
+    r.checked = true;
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
   async function fillDopaStep2(data) {
-    alert('ยังไม่รองรับหน้า "เพิ่มผู้ถูกควบคุมตัว" — รอการอัปเดตสคริปต์นี้');
+    const people = data.detainees || [];
+    if (!people.length) {
+      alert('ข้อมูลที่คัดลอกมาไม่มีรายชื่อผู้ถูกจับ — กลับไปแนบบันทึกจับกุมในเว็บแอป แล้วกด "คัดลอกข้อมูลสำหรับ DOPA" ใหม่');
+      return;
+    }
+    // สถานที่/เวลาที่บันทึกไว้จากหน้าแรกต้องเป็นเหตุเดียวกับข้อมูลที่คัดลอกมา ไม่งั้นจะใส่ชื่อผิดคดี
+    const onPage = (document.getElementById('caught_date').getAttribute('value') || '').replace(' ', 'T').slice(0, 16);
+    const copied = (data.place_date || '').slice(0, 16);
+    if (onPage && copied && onPage !== copied &&
+      !confirm('⚠️ วันเวลาที่จับไม่ตรงกัน อาจเป็นคนละคดี\n\nในหน้านี้: ' + onPage.replace('T', ' ') + '\nที่คัดลอกมา: ' + copied.replace('T', ' ') + '\n\nจะกรอกต่อไหม?')) return;
+
+    const notes = [];
+    const c = data.custody || {};
+    const proDate = document.getElementsByName('pro_date')[0];
+    if (proDate && proDate._flatpickr && c.date) proDate._flatpickr.setDate(c.date, true);
+    else setEl(proDate, c.date);
+    setEl(document.getElementById('pro_place'), c.place);
+    if (!c.date) notes.push('• วันเวลาที่นำตัวไปควบคุม');
+    if (!await cascade(['province_c_0', 'amphoe_c_0', 'tambol_c_0'], [c.province, c.amphoe, c.tambon]) || !c.tambon) notes.push('• จังหวัด/อำเภอ/ตำบล ของสถานที่ควบคุมตัว');
+
+    // ช่องของคนที่ 1 มีอยู่แล้ว คนต่อ ๆ ไปใช้ฟังก์ชัน "เพิ่มผู้ถูกควบคุมตัว" ของหน้าเว็บเอง
+    const added = () => [...document.querySelectorAll('#add_btn > div')];
+    while (added().length < people.length - 1 && typeof add_input === 'function') add_input();
+    const form = document.getElementById('form1') || document;
+    for (let n = 0; n < people.length; n++) {
+      const p = people[n];
+      const scope = n === 0 ? form : added()[n - 1];
+      const who = 'คนที่ ' + (n + 1) + ' ' + (p.fname || '');
+      if (!scope) { notes.push('• ' + who + ': เพิ่มช่องไม่ได้ กรอกเอง'); continue; }
+      const field = name => scope.querySelector('[name="' + name + '[]"]');   // คนที่ 1 อยู่ก่อนช่องที่เพิ่ม จึงได้ตัวแรกเสมอ
+      const radio = scope.querySelector('input[type=radio][name^="idType"]');
+      const idx = radio ? radio.name.replace('idType', '') : String(n);
+
+      const idFields = { 1: 'pid', 2: 'pp', 3: 'outlander', 4: 'other' };
+      Object.values(idFields).forEach(f => setEl(field(f), ''));
+      if (p.idType && p.idNumber) {
+        pickRadio(scope, 'idType', p.idType);
+        setEl(field(idFields[p.idType]), p.idNumber);
+      } else {
+        scope.querySelectorAll('input[type=radio][name^="idType"]').forEach(r => { if (n > 0 || r.name === 'idType0') r.checked = false; });
+        notes.push('• ' + who + ': ไม่มีเลขเอกสาร (เว้นไว้)');
+      }
+      setEl(field('title'), p.title);
+      setEl(field('fname'), p.fname);
+      setEl(field('lname'), p.lname);
+      if (field('age')) setEl(field('age'), p.age);
+      setEl(field('tel'), (p.tel || '').replace(/\D/g, ''));
+      setEl(field('addr'), p.addr);
+      if (p.province && !await cascade(['province_' + idx, 'amphoe_' + idx, 'tambol_' + idx], [p.province, p.amphoe, p.tambon])) notes.push('• ' + who + ': จังหวัด/อำเภอ/ตำบล ของที่อยู่');
+      setEl(field('accusation'), p.charge);
+      setEl(field('behavior'), p.behavior);
+      // เลือก "ไม่มีเหตุสุดวิสัย เพราะบันทึกภาพและเสียงไว้" เฉพาะเมื่อบันทึกจับกุมเขียนไว้อย่างนั้น
+      if (p.recorded) pickRadio(scope, 'dont_have', '0');
+      else notes.push('• ' + who + ': เลือกเรื่องการบันทึกภาพและเสียง');
+    }
+    if (added().length > people.length - 1) notes.push('• หน้านี้มีช่องผู้ถูกจับเกินมา ' + (added().length - people.length + 1) + ' ช่อง กด "ลบ" ช่องที่เกิน');
+    notes.push('• แนบรูปผู้ถูกจับทุกคน อย่างน้อยคนละ 1 รูป (.png .jpg .jpeg)');
+    alert('กรอกให้แล้ว ' + people.length + ' คน — ตรวจทุกช่องก่อนกด "บันทึกข้อมูลการแจ้ง" เอง\n\nที่ต้องทำเอง/เช็ค:\n' + notes.join('\n'));
   }
 
   // ---------- e-Saraban: หน้า "สร้าง/หนังสือส่งภายใน" (ฟอร์ม #adddocform) ----------
@@ -173,10 +280,10 @@
     const onSaraban = location.hostname === 'saraban.police.go.th';
     if (data.source === 'suspect-docgen-saraban-urine' && onSaraban) {
       await fillSarabanUrine(data);
-    } else if (data.source === 'suspect-docgen-dopa-step1' && location.pathname.includes('/detainee/')) {
-      await fillDopaStep1(data);
-    } else if (data.source === 'suspect-docgen-dopa-step2' && location.pathname.includes('/update_place/')) {
+    } else if (data.source === 'suspect-docgen-dopa-step1' && isDopaStep2()) {
       await fillDopaStep2(data);
+    } else if (data.source === 'suspect-docgen-dopa-step1' && document.getElementById('place_name')) {
+      await fillDopaStep1(data);
     } else {
       alert('ข้อมูลใน clipboard ไม่ตรงกับหน้าเว็บนี้ (คัดลอกข้อมูลให้ตรงขั้นตอนก่อนนะครับ)');
     }
